@@ -245,6 +245,13 @@ describe('parseDue — dată calendaristică', () => {
     expect(p('anual pe 5 decembrie abonament')).toMatchObject({ title: 'abonament', date: '2026-12-05', rrule: 'FREQ=YEARLY' })
   })
 
+  it('„at 4 jan at 10": „at 4" e ziua, nu ora 04:00', () => {
+    for (const t of ['x at 4 jan at 10', 'x la 4 ian la 10', 'x at 4 jan 10:00', 'at 4 jan at 10 x'])
+      expect(p(t), t).toMatchObject({ title: 'x', date: '2027-01-04', time: '10:00' })
+    expect(p('x at 4 jan')).toMatchObject({ title: 'x', date: '2027-01-04', time: null })
+    expect(p('la 5 mai x').date, 'la nu e semnal pentru lunile ambigue').not.toBe('2027-05-05')
+  })
+
   it('„on the 5th of december" nu e lunar pe 5', () => expect(p('x on the 5th of december').rrule).toBeNull())
 
   it('lunile care sunt și cuvinte cer un semnal în plus', () => {

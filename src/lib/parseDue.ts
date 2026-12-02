@@ -221,11 +221,16 @@ function matchCalendarDate(hay: string, now: Date): { day: Date; span: [number, 
       const m = hay.match(new RegExp(`\\b${wd}(?:${DATE_PREP}\\s+)?(\\d{1,2})[./](\\d{1,2})[./](\\d{4})\\b`))
       return m && { m, d: Number(m[1]), mo: Number(m[2]) - 1, y: Number(m[3]) }
     },
-    // pe 5 decembrie, 5 dec 2026, on the 5th of december
+    // pe 5 decembrie, 5 dec 2026, on the 5th of december, at 4 jan
+    //
+    // „la"/„at" intră în fragment („at 4 jan at 10"), altfel rămânea în titlu —
+    // și, mai rău, ora de mai jos îl lua pe „at 4" drept 04:00. Nu sunt însă
+    // semnal pentru lunile ambigue: „la 5 mai" e prea des „la 5, mai…".
     () => {
-      const m = hay.match(new RegExp(`\\b${wd}(${DATE_PREP}\\s+)?(?:the\\s+)?(\\d{1,2})(st|nd|rd|th)?(\\s+of)?\\s+(${MONTH_ALT})\\b\\.?(?:,?\\s+(\\d{4})\\b)?`))
+      const m = hay.match(new RegExp(`\\b${wd}((?:${DATE_PREP}|la|at)\\s+)?(?:the\\s+)?(\\d{1,2})(st|nd|rd|th)?(\\s+of)?\\s+(${MONTH_ALT})\\b\\.?(?:,?\\s+(\\d{4})\\b)?`))
       if (!m) return null
-      if (AMBIGUOUS_MONTHS.has(m[5]) && !m[1] && !m[3] && !m[4] && !m[6]) return null
+      const prep = !!m[1] && !/^(?:la|at)\s/.test(m[1])
+      if (AMBIGUOUS_MONTHS.has(m[5]) && !prep && !m[3] && !m[4] && !m[6]) return null
       return { m, d: Number(m[2]), mo: MONTH_NAMES[m[5]], y: m[6] ? Number(m[6]) : null }
     },
     // december 5th, on dec 5, 2026
@@ -620,9 +625,13 @@ export function parseDue(raw: string, now: Date = new Date()): ParsedDue {
   // fiindcă regexul de recurență a consumat deja fragmentul, dar hay-ul pe care
   // caută acesta e neschimbat.
   if (!time) {
-    m = hay.match(/\b(?:la|ora|at)\s*(\d{1,2})(?::(\d{2}))?(?:\s*(am|pm))?\b(?!\s*(?:de\s+)?(?:zile|zi|days|day|saptamani|saptamana|weeks|week|luni|luna|months|month|ani|an|years|year)\b)/)
-      ?? hay.match(/\b(\d{1,2}):(\d{2})\b/)
-      ?? hay.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/)
+    // Prima potrivire care NU e deja o dată: în „at 4 jan at 10", „at 4" e
+    // ziua (fragmentul datei), ora e „at 10".
+    const free = (re: RegExp) => [...hay.matchAll(new RegExp(re, 'g'))]
+      .find((x) => !spans.some(([s, e]) => x.index! < e && x.index! + x[0].length > s)) ?? null
+    m = free(/\b(?:la|ora|at)\s*(\d{1,2})(?::(\d{2}))?(?:\s*(am|pm))?\b(?!\s*(?:de\s+)?(?:zile|zi|days|day|saptamani|saptamana|weeks|week|luni|luna|months|month|ani|an|years|year)\b)/)
+      ?? free(/\b(\d{1,2}):(\d{2})\b/)
+      ?? free(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/)
     if (m) {
       let h = Number(m[1])
       const min = m[2] ? Number(m[2]) : 0
