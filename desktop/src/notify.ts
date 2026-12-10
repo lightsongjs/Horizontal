@@ -1,6 +1,6 @@
 import * as dbus from 'dbus-next'
 import type { Reminder } from './scheduler'
-import { notifyActions } from './notifyActions'
+import { actionForKey, notifyActions } from './notifyActions'
 
 /** Aceeași formă ca `DesktopAction` din src/lib/desktopBridge.ts — `minutes` doar la `snooze`. */
 export type NotifyAction = { action: 'done' | 'snooze' | 'open'; id: string; minutes?: number }
@@ -39,12 +39,10 @@ export async function createNotifier(onAction: (a: NotifyAction) => void): Promi
   n.on('ActionInvoked', (nid: number, actionKey: string) => {
     const hit = byNid.get(nid)
     if (!hit) return
-    if (actionKey === 'done') onAction({ action: 'done', id: hit.id })
-    else if (actionKey === 'snooze15') onAction({ action: 'snooze', id: hit.id, minutes: 15 })
-    else if (actionKey === 'snooze30') onAction({ action: 'snooze', id: hit.id, minutes: 30 })
-    else if (actionKey === 'default') onAction({ action: 'open', id: hit.id })
+    const a = actionForKey(actionKey, hit.id)
+    if (a === null) return
     // „Gata" pe un ping de serie (`seen`): nimic de scris, doar se închide pingul.
-    else if (actionKey !== 'seen') return
+    if (a !== 'seen') onAction(a)
     // Rezidentă: n-ar dispărea singură. Și la „deschide” o închidem — omul merge la tichet.
     void closeKey(hit.key)
   })

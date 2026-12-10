@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { notifyActions } from './notifyActions'
+import { actionForKey, notifyActions } from './notifyActions'
 import type { Reminder } from './scheduler'
 
 const base: Reminder = { key: 'D-1@2026-11-10T05:50:00.000Z', id: 'D-1', at: 0, title: 'M', body: '' }
@@ -25,5 +25,15 @@ describe('notifyActions', () => {
   })
   it('clicul pe corp deschide tichetul', () => {
     expect(notifyActions({ ...base, series: true }).slice(0, 2)).toEqual(['default', 'Deschide'])
+  })
+})
+
+describe('actionForKey', () => {
+  it('fiecare buton are sensul lui; `seen` nu scrie nimic; o cheie străină e ignorată', () => {
+    expect(actionForKey('done', 'D-1')).toEqual({ action: 'done', id: 'D-1' })
+    expect(actionForKey('snooze30', 'D-1')).toEqual({ action: 'snooze', id: 'D-1', minutes: 30 })
+    expect(actionForKey('default', 'D-1')).toEqual({ action: 'open', id: 'D-1' })
+    expect(actionForKey('seen', 'D-1')).toBe('seen')
+    expect(actionForKey('ceva', 'D-1')).toBeNull()
   })
 })

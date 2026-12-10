@@ -135,3 +135,27 @@ Ctrl+Shift+A și mementouri cu aplicația în fundal. Spec/plan:
   un `horizontal.desktop` vechi de la PWA, dacă are același nume.
 - **Dublură**: un Chrome abonat la web push + cutia = fiecare memento de două
   ori; dezactivează notificările site-ului în Chrome.
+
+## Windows (laptopul Legion)
+
+Aceeași cutie, ramificată pe `process.platform === 'win32'` în `main.ts`; drumul de
+Linux (D-Bus, gsettings, Mutter) nu e atins. Pornită pe 2026-12-10.
+
+- **Scurtăturile: `globalShortcut`** (Ctrl+Shift+A = bara, Alt+Shift+H = arată /
+  ascunde), nu `.lnk` cu tastă: pe Windows nu e GNOME care să cheme aplicația.
+  Focusul: `show()` + `focus()` merg, procesul tocmai a primit tasta. Bara se pune
+  pe ecranul cu mouse-ul (la o treime de sus), fiindcă nu e mutter să o centreze.
+- **Notificări = toast-ul Electron** (`notifyWin.ts`), care pe Windows are butoane;
+  aceleași chei ca pe D-Bus (`notifyActions` + `actionForKey`). Butoanele cer
+  `app.setAppUserModelId('ro.horizontal.app')` = `build.appId` + scurtătura din
+  Start pusă de NSIS. „La laptop” din `powerMonitor` (idle + `locked`).
+- **Tray** (doar Windows): Deschide / Captură / Ieșire — X doar ascunde.
+- **Build pe Legion, nu de aici** (fără wine): copiezi `desktop/` + `public/pwa-512x512.png`
+  (`../public/` relativ), `npm ci`, `npm run dist:win` → `release/Horizontal-Setup-*.exe`,
+  apoi `/S`. Instalează în `%LOCALAPPDATA%\Programs\Horizontal`, pune `Horizontal.lnk`
+  în Start și `Run\ro.horizontal.app … --hidden` (din `setLoginItemSettings`, doar în
+  aplicația împachetată). `-c.extraMetadata.name=Horizontal` din `dist:win` dă numele
+  folderului: per-utilizator NSIS ia `name` (altfel `horizontal-desktop`).
+- **Prin ssh aplicația ar porni în sesiunea ssh**, unde nici tastele, nici ferestrele
+  nu ajung pe desktop: pornește-o cu o sarcină `schtasks /it` (apoi ștearsă).
+  Shell-ul implicit al ssh-ului pe Legion e bash; PowerShell prin `-EncodedCommand`.

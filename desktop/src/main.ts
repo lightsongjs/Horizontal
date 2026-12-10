@@ -1,15 +1,21 @@
-import { app, BrowserWindow, ipcMain, powerMonitor, shell, type WebContents } from 'electron'
+import { app, BrowserWindow, globalShortcut, ipcMain, Menu, powerMonitor, screen, shell, Tray, type WebContents } from 'electron'
 import * as path from 'node:path'
 import { parseReminders, planReminders, type Reminder } from './scheduler'
 import { createNotifier, type Notifier, type NotifyAction } from './notify'
 import { exportAppService } from './dbusService'
-import { PRESENCE_TICK_MS, readActive } from './presence'
+import { createWinNotifier } from './notifyWin'
+import { IDLE_LIMIT_MS, isActive, PRESENCE_TICK_MS, readActive } from './presence'
 
 const START_URL = process.env.HORIZONTAL_URL ?? 'https://horizontal-dyx.pages.dev'
 const ORIGIN = new URL(START_URL).origin
 // `--quick-add` = rezerva scurtăturii cu aplicația oprită: omul a cerut bara,
 // nu fereastra principală (care pornește ascunsă și se încarcă în spate).
 const HIDDEN = process.argv.includes('--hidden') || process.argv.includes('--quick-add')
+// Windows: fără D-Bus, gsettings și Mutter. Scurtăturile vin din `globalShortcut`,
+// notificările din toast-ul Electron, „la laptop” din `powerMonitor`. Pe Linux
+// rămâne tot ce era (GNOME, D-Bus) — ramura de Windows nu atinge drumul ăla.
+const WIN = process.platform === 'win32'
+const APP_ID = 'ro.horizontal.app' // = `build.appId`: AUMID-ul scurtăturii NSIS, fără el toast-urile n-au butoane
 
 // Limba Chromium-ului, înainte de `ready`: câmpurile native de dată/oră din bară
 // își iau formatul din ea, iar fără asta arătau ll/zz/aaaa (10/04/2026) lângă
@@ -131,6 +137,18 @@ function showBar() {
   // „Horizontal is ready” și bara stătea fără tastatură. Fără cerere, mutter
   // dă singur focusul unei ferestre noi (Chromium refă suprafața la fiecare
   // `show`) și o pune pe ecranul cu mouse-ul.
+  if (WIN) {
+    // Pe Windows nu e compozitor care s-o centreze pe ecranul cu mouse-ul și
+    // nici token de activare: procesul tocmai a primit tasta (globalShortcut),
+    // deci are voie să-și aducă fereastra în față cu `show()` + `focus()`.
+    const { workArea: a } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
+    const [w, h] = win.getSize()
+    win.setPosition(Math.round(a.x + (a.width - w) / 2), Math.round(a.y + (a.height - h) / 3))
+    win.show()
+    win.focus()
+    win.webContents.focus()
+    return
+  }
   if (win.isVisible() && !win.isFocused()) win.hide()
   win.showInactive()
   win.webContents.focus()
@@ -144,6 +162,12 @@ function showMain() {
   // din nou, e o suprafață nouă, iar mutter o aduce singur în față.
   const maximized = win.isMaximized()
   if (win.isMinimized()) win.restore()
+  if (WIN) {
+    win.show()
+    win.focus()
+    win.webContents.focus()
+    return
+  }
   if (win.isVisible() && !win.isFocused()) win.hide()
   win.showInactive()
   if (maximized && !win.isMaximized()) win.maximize()
@@ -185,9 +209,39 @@ function onNotifyAction(a: NotifyAction) {
   mainWin?.webContents.send('hz:reminder-action', a)
 }
 
+/**
+ * Windows: scurtăturile globale (pe Linux sunt ale GNOME, prin gsettings), pornirea
+ * la login și o iconiță în zona de notificare — singura ușă spre „Ieșire”, fiindcă
+ * X ascunde fereastra.
+ */
+let tray: Tray | null = null
+function setupWindows() {
+  if (!globalShortcut.register('CommandOrControl+Shift+A', showBar)) console.error('Ctrl+Shift+A e luată de alt program')
+  if (!globalShortcut.register('Alt+Shift+H', toggleMain)) console.error('Alt+Shift+H e luată de alt program')
+  // Doar aplicația instalată: `npm start` din repo n-are ce căuta la login.
+  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: true, args: ['--hidden'] })
+  tray = new Tray(WINDOW_ICON)
+  tray.setToolTip('Horizontal')
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Deschide (Alt+Shift+H)', click: showMain },
+    { label: 'Captură (Ctrl+Shift+A)', click: showBar },
+    { type: 'separator' },
+    { label: 'Ieșire', click: () => app.quit() },
+  ]))
+  tray.on('click', showMain)
+}
+
+/** Windows: `getSystemIdleTime` vede intrarea (pe Wayland nu), iar starea spune și blocarea. */
+async function readActiveWin(): Promise<boolean> {
+  const idleMs = powerMonitor.getSystemIdleTime() * 1000
+  return isActive(idleMs, powerMonitor.getSystemIdleState(Math.ceil(IDLE_LIMIT_MS / 1000)) === 'locked')
+}
+
 function start() {
+  if (WIN) app.setAppUserModelId(APP_ID)
   app.on('second-instance', (_e, argv) => (argv.includes('--quick-add') ? showBar() : showMain()))
   app.on('before-quit', () => { quitting = true })
+  app.on('will-quit', () => globalShortcut.unregisterAll())
   app.on('window-all-closed', () => { /* rezident: nu iese când se ascund ferestrele */ })
 
   void app.whenReady().then(async () => {
@@ -223,8 +277,13 @@ function start() {
       barWin.setResizable(false)
     })
 
-    try { notifier = await createNotifier(onNotifyAction) } catch (e) { console.error('D-Bus Notifications indisponibil', e) }
-    try { await exportAppService({ quickAdd: showBar, show: showMain, toggle: toggleMain, quit: () => app.quit() }) } catch (e) { console.error('D-Bus ro.horizontal.App', e) }
+    if (WIN) {
+      setupWindows()
+      notifier = createWinNotifier(onNotifyAction, WINDOW_ICON)
+    } else {
+      try { notifier = await createNotifier(onNotifyAction) } catch (e) { console.error('D-Bus Notifications indisponibil', e) }
+      try { await exportAppService({ quickAdd: showBar, show: showMain, toggle: toggleMain, quit: () => app.quit() }) } catch (e) { console.error('D-Bus ro.horizontal.App', e) }
+    }
 
     powerMonitor.on('resume', reschedule)
     // Fereastra principală stă ascunsă, deci n-are `visibilitychange`: după somn
@@ -236,7 +295,7 @@ function start() {
     // „Omul e la laptop" → pagina (care are sesiunea) o scrie în bază, iar
     // telefonul își amână mementoul cu 30 s. Bătaia vine din procesul principal:
     // timerele ferestrei ascunse sunt sugrumate.
-    const presence = () => void readActive().then((active) => {
+    const presence = () => void (WIN ? readActiveWin() : readActive()).then((active) => {
       if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('hz:presence', active)
     })
     setInterval(presence, PRESENCE_TICK_MS)

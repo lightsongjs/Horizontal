@@ -2,7 +2,7 @@
   "name": "horizontal-desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "Horizontal pentru Linux — cutia Electron rezidentă",
+  "description": "Horizontal pentru Linux și Windows — cutia Electron rezidentă",
   "main": "dist/main.js",
   "desktopName": "horizontal.desktop",
   "author": "Horizontal",
@@ -11,6 +11,7 @@
     "typecheck": "tsc -p . --noEmit",
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-builder --linux dir",
+    "dist:win": "npm run build && electron-builder --win nsis --x64 -c.extraMetadata.name=Horizontal",
     "app:install": "npm run dist && node scripts/install.mjs",
     "app:uninstall": "node scripts/uninstall.mjs"
   },
@@ -21,7 +22,9 @@
     "files": ["dist/**", "assets/**", "package.json"],
     "directories": { "output": "release" },
     "npmRebuild": false,
-    "linux": { "target": "dir", "category": "Office", "icon": "../public/pwa-512x512.png" }
+    "linux": { "target": "dir", "category": "Office", "icon": "../public/pwa-512x512.png" },
+    "win": { "target": "nsis", "icon": "../public/pwa-512x512.png" },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": false, "shortcutName": "Horizontal", "runAfterFinish": true, "artifactName": "Horizontal-Setup-${version}.${ext}" }
   },
   "dependencies": {
     "dbus-next": "0.10.2"
