@@ -51,8 +51,13 @@ function condition(t: Table, col: string, expr: string, q: Q): string {
     const list = splitTop(inner(raw)).map((v) => toDb(type, unquote(v)))
     return `(${c} IN (SELECT value FROM json_each(${q.add(JSON.stringify(list))})))`
   }
-  // LIKE din SQLite nu ține cont de majuscule (doar ASCII): e `ilike`.
-  if (op === 'ilike' && type === 'text') return `(${c} LIKE ${q.add(raw.replace(/\*/g, '%'))} ESCAPE '\\')`
+  if (op === 'ilike' && type === 'text') {
+    // D1 refuză tiparele LIKE peste 50 de octeți. Fără wildcard e o egalitate,
+    // care n-are limita asta; NOCASE = aceleași majuscule ca LIKE (doar ASCII).
+    if (!/[*%_]/.test(raw.replace(/\\./gs, ''))) return `(${c} = ${q.add(raw.replace(/\\(.)/gs, '$1'))} COLLATE NOCASE)`
+    const pattern = raw.replace(/\\.|\*/gs, (m) => m === '*' ? '%' : m === '\\*' ? '*' : m)
+    return `(${c} LIKE ${q.add(pattern)} ESCAPE '\\')`
+  }
   throw new ApiError('PGRST100', `unsupported filter: ${op}`)
 }
 function logic(t: Table, kind: 'and' | 'or', body: string, q: Q): string {

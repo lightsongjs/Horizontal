@@ -15,7 +15,8 @@ rămas aproape neschimbate. Workerul din `cron/` ține ceasul (Pages n-are cron)
   proiectele; închisele doar din `h` și `nk`. Regula: `scripts/import-plan.mjs`.
 - **Google Calendar a fost scos** la cererea lui, 28 dec. 2026.
 - Limite D1: 100 de parametri pe interogare (listele merg prin `json_each`), 32 de
-  argumente pe funcție SQL, fără tranzacții interactive (`batch`).
+  argumente pe funcție SQL, fără tranzacții interactive (`batch`), tipar `LIKE` de cel
+  mult 50 de octeți (`ilike` fără wildcard devine egalitate în `rest.ts`).
 - Service worker-ul nu are voie să prindă `/rest|auth|storage|functions/`:
   linkurile de fișiere sunt pe același domeniu și ar deschide aplicația.
 

@@ -20,7 +20,7 @@ interface ListRow extends SupabaseIssue, DueRow {
   assignee_id: string | null
 }
 
-import { sbHeaders, resolveProject, nextIssueId, resolveAssignee, resolveAuthor, themeExists } from './_tickets-lib'
+import { ilikeExact, sbHeaders, resolveProject, nextIssueId, resolveAssignee, resolveAuthor, themeExists } from './_tickets-lib'
 import { dueOut, normalizeTheme, parseDue, type DueRow } from './_api-lib'
 
 
@@ -131,7 +131,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     return Response.json({ error: 'invalid_wave' }, { status: 400 })
   }
 
-  const encoded = encodeURIComponent(title)
+  const encoded = ilikeExact(title)
   const res = await fetch(
     `${SUPABASE_URL}/rest/v1/issues?project_id=eq.${project}&title=ilike.${encoded}&wave=eq.${waveNum}&select=id,title,wave,done&limit=1`,
     { headers }
@@ -265,7 +265,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   // 4. Check for duplicate title in same wave
-  const encoded = encodeURIComponent(title)
+  const encoded = ilikeExact(title)
   const dupRes = await fetch(
     `${SUPABASE_URL}/rest/v1/issues?project_id=eq.${pid}&title=ilike.${encoded}&wave=eq.${waveNum}&select=id&limit=1`,
     { headers }

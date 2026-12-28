@@ -205,6 +205,33 @@ describe('repository-ul aplicației', () => {
   })
 })
 
+describe('ilike', () => {
+  const LUNG = 'Mate cu sens: reluăm redesignul (clientul nu e mulțumit)'
+  const cauta = async (v: string) => {
+    const r = await go(`https://app.test/rest/v1/issues?project_id=eq.p&title=ilike.${encodeURIComponent(v)}&select=id`, { headers: { apikey: 'test-service', Authorization: 'Bearer test-service' } })
+    expect(r.status).toBe(200)
+    return (await r.json() as { id: string }[]).map((x) => x.id)
+  }
+  beforeEach(() => {
+    const i = env.sql.prepare("INSERT INTO issues (id,project_id,title,wave) VALUES (?,'p',?,1)")
+    i.run('P-10', LUNG); i.run('P-11', 'gata 100%'); i.run('P-12', 'gata 100 lei'); i.run('P-13', 'a*b')
+  })
+  it('un titlu peste 50 de octeți (limita LIKE din D1) se găsește, fără să conteze majusculele', async () => {
+    expect(await cauta(LUNG)).toEqual(['P-10'])
+    expect(await cauta(LUNG.replace('Mate', 'MATE'))).toEqual(['P-10'])
+    expect(await cauta(LUNG + '!')).toEqual([])
+  })
+  it('un wildcard precedat de \\ e literă, și în titluri lungi', async () => {
+    expect(await cauta('gata 100\\%')).toEqual(['P-11'])
+    expect(await cauta('a\\*b')).toEqual(['P-13'])
+    expect(await cauta('x'.repeat(80) + '\\%\\_')).toEqual([])
+  })
+  it('wildcardurile merg în continuare', async () => {
+    expect(await cauta('gata*')).toEqual(['P-11', 'P-12'])
+    expect(await cauta('GATA 100_')).toEqual(['P-11'])
+  })
+})
+
 describe('fișierele', () => {
   it('urcă, semnează, descarcă, șterge; străinul nu primește link', async () => {
     h.client = await login('ana')
