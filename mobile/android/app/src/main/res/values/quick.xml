@@ -3,24 +3,24 @@
      Culorile `q_*` sunt jetoanele din `:root` (src/styles.css), tema luminoasă; cele întunecate în values-night.
      `hz_*` de mai jos rămân ale foilor „Amână…" și ale tichetului (`TicketActivity`). -->
 <resources>
-    <color name="hz_chip">#F0F4F8</color>
-    <color name="hz_on_accent">#F7F9FC</color>
-    <color name="hz_danger">#A0333F</color>
+    <color name="hz_chip">#F3F4F6</color>
+    <color name="hz_on_accent">#FFFFFF</color>
+    <color name="hz_danger">#C62F3B</color>
 
     <color name="q_surface">#FFFFFF</color>       <!-- surface -->
-    <color name="q_surface_2">#F6F7F9</color>     <!-- surface-2 -->
-    <color name="q_txt">#1A1C20</color>           <!-- txt -->
-    <color name="q_dim">#565C66</color>           <!-- txt-dim -->
-    <color name="q_faint">#868C96</color>         <!-- txt-faint -->
-    <color name="q_placeholder">#A0A6AF</color>   <!-- placeholder -->
-    <color name="q_accent">#2F6BFF</color>        <!-- accent -->
-    <color name="q_accent_soft">#EBF1FF</color>   <!-- accent-soft -->
-    <color name="q_urgent">#D05A00</color>        <!-- urgent -->
+    <color name="q_surface_2">#F3F4F6</color>     <!-- surface-2 -->
+    <color name="q_txt">#1D1E22</color>           <!-- txt -->
+    <color name="q_dim">#55565E</color>           <!-- txt-dim -->
+    <color name="q_faint">#696A73</color>         <!-- txt-faint -->
+    <color name="q_placeholder">#8A8F99</color>   <!-- placeholder -->
+    <color name="q_accent">#2368DC</color>        <!-- accent -->
+    <color name="q_accent_soft">#E8EEFC</color>   <!-- accent-soft -->
+    <color name="q_urgent">#B34A00</color>        <!-- urgent -->
     <color name="q_urgent_soft">#FFF0E3</color>   <!-- urgent-soft -->
     <color name="q_on_accent">#FFFFFF</color>     <!-- on-accent -->
     <!-- Fragmentul de dată din titlu: fundalul `<mark>` (accent-soft), puțin mai plin — inelul de 1px din pagină nu se desenează într-un span. -->
-    <color name="q_mark">#2E2F6BFF</color>
-    <color name="q_ripple">#1F2F6BFF</color>
+    <color name="q_mark">#2E2368DC</color>
+    <color name="q_ripple">#1F2368DC</color>
 
     <style name="Hz.Quick" parent="Hz.Snooze" />
     <!-- Numai fereastra de quick add: cursorul, mânerele și selectoarele de dată/proiect pe `accent`. -->

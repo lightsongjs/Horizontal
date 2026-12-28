@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Agenda 4×4, „Senin" (design/android-widget/index.html). Compactul 4×2: widget_agenda_compact.
+<!-- Agenda 4×4, ca pagina „Azi" de pe telefon (design/things/index.html). Compactul 4×2: widget_agenda_compact.
      Numai clase permise în RemoteViews: fără View simplu (distanțierul e un FrameLayout). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
@@ -30,8 +30,8 @@
     </LinearLayout>
 
     <TextView android:id="@+id/w_sub" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:paddingStart="46dp" android:paddingEnd="16dp" android:paddingTop="3dp" android:paddingBottom="4dp"
-        android:fontFamily="sans-serif-medium" android:textSize="13sp" android:textColor="@color/w_ink3" android:maxLines="1" />
+        android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="2dp" android:paddingBottom="6dp"
+        android:fontFamily="sans-serif" android:textSize="13.5sp" android:textColor="@color/w_ink2" android:maxLines="1" />
 
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <ListView android:id="@+id/w_list" android:layout_width="match_parent" android:layout_height="match_parent"

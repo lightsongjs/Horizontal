@@ -1,21 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget-urile în „Senin" (design/android-widget/index.html), tema deschisă. Tema închisă: values-night. -->
+<!-- Widget-urile: jetoanele paginii (src/styles.css, „PAGINA ȘI FOAIA"), tema deschisă; cea închisă: values-night. -->
 <resources>
     <color name="w_surface">#FFFFFF</color>
-    <!-- Aceeași suprafață, transparentă: capătul dégradéului de sub listă (fără bandă gri). -->
     <color name="w_surface_clear">#00FFFFFF</color>
-    <color name="w_soft">#F6F7F9</color>
-    <color name="w_ink">#1A1C20</color>
-    <color name="w_ink2">#565C66</color>
-    <color name="w_ink3">#959BA5</color>
-    <color name="w_sep">#EEF0F3</color>
-    <color name="w_accent">#2F6BFF</color>
-    <color name="w_accent_ink">#1F55E0</color>
-    <color name="w_accent_soft">#EBF1FF</color>
+    <color name="w_ink">#1D1E22</color>
+    <color name="w_ink2">#55565E</color>
+    <color name="w_ink3">#696A73</color>
+    <color name="w_sep">#E6E7EB</color>
+    <color name="w_accent">#2368DC</color>
+    <color name="w_accent_ink">#1C57BC</color>
+    <color name="w_accent_soft">#E8EEFC</color>
     <color name="w_on_accent">#FFFFFF</color>
-    <color name="w_danger">#E5484D</color>
+    <color name="w_danger">#C62F3B</color>
+    <color name="w_urgent">#B34A00</color>
     <color name="w_star">#F5B000</color>
-    <!-- Inelul unui rând fără culoare de proiect (pagină veche, proiect fără accent). -->
-    <color name="w_ring_default">#B4B9C1</color>
+    <color name="w_box">#A9ABB4</color>
     <color name="w_ripple">#14000000</color>
 </resources>

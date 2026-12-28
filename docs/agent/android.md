@@ -171,19 +171,24 @@ Pro (HyperOS 3, Android 16).
   (`dueAt` null pe punte): se primește, dar nu intră în agendă. Fără `API`
   nou. Fixtures: `agenda.fixtures.json` (`pinnedAt`, secțiunea `pinned`,
   `todayCount`).
-  **Desenul e „Senin"** (din `versionCode 10`, macheta `design/android-widget/index.html`):
-  antet cu steaua, „Azi" și numărul de azi (restanțele incluse, `todayCount`), rânduri
-  cu inelul în culoarea proiectului (urgent = inelul roșu — încă, `w_ck_urgent.xml`; chihlimbarul paginii cere un APK nou —, a doua `CheckBox` comutată
-  prin vizibilitate), capete în litere obișnuite (`sectionHead`; „Azi" primul n-are cap,
-  `showsHead`), rândul „Nimic pe azi" (`freeToday`). Două forme alese de launcher după
-  mărime (`RemoteViews(Map<SizeF,…>)`, API 31): 4×4 și compactul 4×2 (plafon de 60 de
-  elemente — fiecare formă își poartă lista prin binder). Rândurile se REFOLOSESC la
-  derulare: culoarea, inelul urgent și linia de păr se pun explicit la fiecare legare.
+  **Desenul e pagina „Azi" de pe telefon** (din `versionCode 28`, macheta `design/things/index.html`;
+  înainte „Senin"): antet cu steaua, „Azi", numărul de azi (`todayCount`) și data; capete de grup cu linie
+  dedesubt, zilele următoare cu numărul mare („29 Mâine", `sectionHead`; „Azi" primul n-are cap, `showsHead`);
+  fără linii între rânduri. Bifa e un pătrat gri (`w_ck`, 20dp, raza 6), plin în culoarea proiectului
+  (`ink`, ca `--ink` din pagină) când e bifată; urgentul e fulgerul chihlimbar din coadă, nu inelul. Restanțele
+  spun „ieri" / „acum N zile" (`rowMeta`, portul lui `lateLabel`). În grupul „Fixate" piuneza e doar pe cap.
+  Două forme alese de launcher după mărime (`RemoteViews(Map<SizeF,…>)`, API 31): 4×4 și compactul 4×2, unde
+  numele proiectului nu încape și rămâne punctul colorat (plafon de 60 de elemente — fiecare formă își poartă
+  lista prin binder). Rândurile se REFOLOSESC la derulare: tot ce diferă se pune explicit la fiecare legare.
+  Culorile se trimit ca resurse (`setColor`, `setColorStateList` zi/noapte), deci tema se schimbă fără redesenare.
   Culoarea vine ca `accent` în `AgendaItem` (pagina: `agendaItems`; citirea nativă:
   `projects(name,accent,…)`; o creare nativă o ia de la un rând al aceluiași proiect);
   un APK vechi ignoră câmpul, deci `API` nu crește. Fontul e `sans-serif`/`-medium` de
   sistem (pe HyperOS: MiSans), cu cifre tabelare (`tnum`): Inter ca `@font/` nu e
   garantat într-un `RemoteViews` umflat de launcher.
+  **Probă pe emulator**: AVD-ul `hz` (Android 36), pornit cu `-no-window -gpu host` — `swiftshader` cade
+  cu SEGV pe laptopul ăsta. Widget-ul se pune cu `requestPinAppWidget` dintr-o activitate de probă din
+  `src/debug` (nu se comite), care scrie o agendă inventată în `PlanStore`.
 
 - **Notificarea fixă din bară** (D-185, „ca TickTick", din `versionCode 11`, API 5):
   `Shade.kt`, canal propriu `bara-azi` (LOW, fără sunet), `ongoing`. Arată numărul
@@ -231,8 +236,8 @@ Pro (HyperOS 3, Android 16).
   licența OFL în `app/Inter-OFL.txt`), culorile `q_*` copiate din `:root`
   (`values`/`values-night`, după tema sistemului), rândul `[zi] [proiect] ···
   [⚡] [📎] (↑)` ca în „Ordinea rândului" — fără persoană: `@nume` în text merge
-  în continuare. Tema `Hz.QuickAdd` e numai a ei; „Amână…" și `TicketActivity`
-  au rămas pe culorile vechi `hz_*`.
+  în continuare. Tema `Hz.QuickAdd` e numai a ei. Din
+  `versionCode 28` și „Amână…" și `TicketActivity` (`hz_*`) au aceleași culori și Inter.
   **Captura de ecran oferită** (decizia omului, 2026-11-05, din `versionCode 18`):
   gestul din Claude („am o poză în clipboard, dau click și e atașată"). Pe telefon
   captura nu ajunge în clipboard, ci în galerie (`DCIM/Screenshots/` pe HyperOS),

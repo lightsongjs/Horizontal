@@ -143,18 +143,16 @@ fun agendaState(page: AgendaList?, native: AgendaList?, queue: List<NativeAction
 /** Când iese din ascunzătoare cea mai apropiată rutină — widget-ul se redesenează atunci. Fixată sau nu. */
 fun nextReveal(items: List<AgendaItem>, now: Long): Long? = items.mapNotNull { it.hiddenUntil }.filter { it > now }.minOrNull()
 
-private val ZILE = listOf("lun", "mar", "mie", "joi", "vin", "sâm", "dum")
 private val ZILE_LUNGI = listOf("luni", "marți", "miercuri", "joi", "vineri", "sâmbătă", "duminică")
 private val LUNI = listOf("ian", "feb", "mar", "apr", "mai", "iun", "iul", "aug", "sep", "oct", "nov", "dec")
 private val LUNI_LUNGI = listOf("ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august",
     "septembrie", "octombrie", "noiembrie", "decembrie")
-private fun short(d: LocalDate) = "${ZILE[d.dayOfWeek.value - 1]} ${d.dayOfMonth} ${LUNI[d.monthValue - 1]}"
 
 /**
- * Capul unui grup („Senin"): eticheta în litere obișnuite, plus data — sau, unde
- * data n-ar spune nimic (Restanțe, Azi), numărul. `date == null` ⇒ se arată numărul.
+ * Capul unui grup, ca în „7 zile" din pagină: numărul mare al zilei și numele ei („29 Mâine") — sau,
+ * unde ziua n-ar spune nimic (Fixate, Restanțe, Azi), câte sunt. `day == null` ⇒ se arată câte.
  */
-data class SectionHead(val label: String, val date: String?)
+data class SectionHead(val label: String, val day: String?)
 
 fun sectionHead(s: AgendaSection): SectionHead {
     if (s.pinned) return SectionHead("Fixate", null)
@@ -162,8 +160,8 @@ fun sectionHead(s: AgendaSection): SectionHead {
     val d = s.date!!
     return when (s.offset) {
         0 -> SectionHead("Azi", null)
-        1 -> SectionHead("Mâine", short(d))
-        else -> SectionHead(ZILE_LUNGI[d.dayOfWeek.value - 1].replaceFirstChar { it.titlecase(Locale.ROOT) }, "${d.dayOfMonth} ${LUNI[d.monthValue - 1]}")
+        1 -> SectionHead("Mâine", d.dayOfMonth.toString())
+        else -> SectionHead(ZILE_LUNGI[d.dayOfWeek.value - 1].replaceFirstChar { it.titlecase(Locale.ROOT) }, d.dayOfMonth.toString())
     }
 }
 
@@ -228,7 +226,7 @@ fun rowMeta(item: AgendaItem, overdue: Boolean, now: Long, zone: ZoneId, pinned:
     return when {
         off == 0 -> time
         off == -1 -> "ieri"
-        off > -7 -> "${ZILE[d.dayOfWeek.value - 1]} ${d.dayOfMonth}"
+        off >= -7 -> "acum ${-off} zile"
         else -> "${d.dayOfMonth} ${LUNI[d.monthValue - 1]}"
     }
 }

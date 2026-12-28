@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Widget-urile: jetoanele paginii (src/styles.css, „PAGINA ȘI FOAIA"), tema închisă. -->
 <resources>
-    <color name="w_surface">#1C1D21</color>
-    <color name="w_surface_clear">#001C1D21</color>
-    <color name="w_soft">#24262A</color>
-    <color name="w_ink">#EEEFF1</color>
-    <color name="w_ink2">#A6ABB3</color>
-    <color name="w_ink3">#6E737B</color>
-    <color name="w_sep">#2A2C31</color>
-    <color name="w_accent">#5B8DFF</color>
-    <color name="w_accent_ink">#8AAEFF</color>
-    <color name="w_accent_soft">#265B8DFF</color>
-    <color name="w_on_accent">#FFFFFF</color>
-    <color name="w_danger">#FF6369</color>
-    <color name="w_star">#FFC53D</color>
-    <color name="w_ring_default">#5C6169</color>
+    <color name="w_surface">#1D1E22</color>
+    <color name="w_surface_clear">#001D1E22</color>
+    <color name="w_ink">#F1F0ED</color>
+    <color name="w_ink2">#B4B4BB</color>
+    <color name="w_ink3">#989AA4</color>
+    <color name="w_sep">#33353C</color>
+    <color name="w_accent">#6FA0FF</color>
+    <color name="w_accent_ink">#8DB4FF</color>
+    <color name="w_accent_soft">#296FA0FF</color>
+    <color name="w_on_accent">#10131A</color>
+    <color name="w_danger">#FF8A8A</color>
+    <color name="w_urgent">#FFA05C</color>
+    <color name="w_star">#FFC93D</color>
+    <color name="w_box">#6B6D77</color>
     <color name="w_ripple">#1FFFFFFF</color>
 </resources>

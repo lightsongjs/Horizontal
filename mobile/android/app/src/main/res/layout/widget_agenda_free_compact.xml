@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- „Nimic pe azi", când urmează ceva în zilele următoare. Al treilea tip de element din colecție. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:orientation="horizontal" android:gravity="center_vertical"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical"
     android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="6dp" android:paddingBottom="2dp">
-    <ImageView android:layout_width="14dp" android:layout_height="14dp" android:src="@drawable/ic_widget_check"
-        android:tint="@color/w_ink3" android:importantForAccessibility="no" />
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp"
-        android:text="Nimic pe azi" android:fontFamily="sans-serif-medium" android:textStyle="bold" android:textSize="12.5sp"
-        android:textColor="@color/w_ink3" />
+    <ImageView android:layout_width="14dp" android:layout_height="14dp" android:src="@drawable/ic_widget_check" android:tint="@color/w_accent" android:importantForAccessibility="no" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:textSize="13sp" android:textColor="@color/w_ink3" android:maxLines="1" android:layout_marginStart="8dp" android:text="Nimic pe azi" />
 </LinearLayout>

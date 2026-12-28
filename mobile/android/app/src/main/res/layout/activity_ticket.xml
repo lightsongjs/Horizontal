@@ -35,18 +35,18 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:ellipsize="end"
-                android:fontFamily="monospace"
+                android:fontFamily="@font/inter_regular"
                 android:maxLines="1"
                 android:textColor="@color/hz_muted"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
             <TextView
                 android:id="@+id/t_due"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:drawablePadding="4dp"
-                android:fontFamily="monospace"
+                android:fontFamily="@font/inter_regular"
                 android:textColor="@color/hz_muted"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
         </LinearLayout>
 
         <EditText
@@ -55,14 +55,14 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:background="@null"
-            android:fontFamily="serif"
+            android:fontFamily="@font/inter_semibold"
             android:hint="Titlu"
             android:imeOptions="actionDone"
             android:inputType="textCapSentences|textMultiLine"
             android:maxLines="4"
             android:textColor="@color/hz_text"
             android:textColorHint="@color/hz_muted"
-            android:textSize="20sp" />
+            android:textSize="19sp" />
 
         <ro.horizontal.app.MaxHeightScrollView
             android:id="@+id/t_desc_scroll"
@@ -75,7 +75,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@null"
-                android:fontFamily="serif"
+                android:fontFamily="@font/inter_regular"
                 android:gravity="top"
                 android:hint="Descriere"
                 android:inputType="textCapSentences|textMultiLine"
@@ -89,10 +89,10 @@
             android:id="@+id/t_note"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fontFamily="monospace"
+            android:fontFamily="@font/inter_regular"
             android:paddingTop="6dp"
             android:textColor="@color/hz_muted"
-            android:textSize="12sp"
+            android:textSize="13sp"
             android:visibility="gone" />
 
         <HorizontalScrollView

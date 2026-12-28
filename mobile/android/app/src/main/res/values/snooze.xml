@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Jetoanele „Scholarly Editorial" (CLAUDE.md) pentru foaia nativă „Amână…": un singur accent, suprafață peste fundal. -->
+<!-- Foile native „Amână…" și a tichetului: jetoanele paginii (src/styles.css), ca `q_*`. -->
 <resources>
-    <color name="hz_bg">#F7F9FC</color>
+    <color name="hz_bg">#FFFFFF</color>
     <color name="hz_surface">#FFFFFF</color>
-    <color name="hz_text">#14161C</color>
-    <color name="hz_muted">#5B6170</color>
-    <color name="hz_accent">#1A237E</color>
+    <color name="hz_text">#1D1E22</color>
+    <color name="hz_muted">#696A73</color>
+    <color name="hz_accent">#2368DC</color>
     <!-- Voalul de deasupra foii. Desenat de noi, nu `backgroundDimEnabled`: acela lucrează doar pe ferestre plutitoare. -->
     <!-- Unda rândului: accentul temei, cu alfa (~13%). -->
-    <color name="hz_ripple">#221A237E</color>
+    <color name="hz_ripple">#1F2368DC</color>
     <color name="hz_scrim">#66000000</color>
     <!-- Fără Material3 în dependințe: AppCompat vine cu Capacitor. -->
     <style name="Hz.Snooze" parent="Theme.AppCompat.DayNight.Dialog">
@@ -39,14 +39,15 @@
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:fontFamily">serif</item>
+        <item name="android:fontFamily">@font/inter_regular</item>
         <item name="android:textColor">@color/hz_text</item>
         <item name="android:textSize">16sp</item>
     </style>
     <style name="Hz.Snooze.Time">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:fontFamily">monospace</item>
+        <item name="android:fontFamily">@font/inter_regular</item>
+        <item name="android:fontFeatureSettings">tnum</item>
         <item name="android:textColor">@color/hz_muted</item>
         <item name="android:textSize">14sp</item>
     </style>

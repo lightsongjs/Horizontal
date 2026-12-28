@@ -31,9 +31,9 @@ class AgendaTest {
         val today = LocalDate.of(2026, 10, 6)
         assertEquals(SectionHead("Restanțe", null), sectionHead(AgendaSection(true, 0, null, emptyList())))
         assertEquals(SectionHead("Azi", null), sectionHead(AgendaSection(false, 0, today, emptyList())))
-        assertEquals(SectionHead("Mâine", "mie 7 oct"), sectionHead(AgendaSection(false, 1, today.plusDays(1), emptyList())))
-        assertEquals(SectionHead("Joi", "8 oct"), sectionHead(AgendaSection(false, 2, today.plusDays(2), emptyList())))
-        assertEquals(SectionHead("Sâmbătă", "10 oct"), sectionHead(AgendaSection(false, 4, today.plusDays(4), emptyList())))
+        assertEquals(SectionHead("Mâine", "7"), sectionHead(AgendaSection(false, 1, today.plusDays(1), emptyList())))
+        assertEquals(SectionHead("Joi", "8"), sectionHead(AgendaSection(false, 2, today.plusDays(2), emptyList())))
+        assertEquals(SectionHead("Sâmbătă", "10"), sectionHead(AgendaSection(false, 4, today.plusDays(4), emptyList())))
         assertEquals("marți, 6 octombrie", todayLine(now, zone))
     }
 
@@ -74,8 +74,9 @@ class AgendaTest {
         assertEquals("", rowMeta(item("A", "2026-10-05T21:00:00.000Z"), false, now, zone))
         assertEquals("10:00", rowMeta(item("A", "2026-10-06T07:00:00.000Z", allDay = false), true, now, zone))   // restanță de azi: ora
         assertEquals("ieri", rowMeta(item("A", "2026-10-04T21:00:00.000Z"), true, now, zone))
-        assertEquals("vin 2", rowMeta(item("A", "2026-10-01T21:00:00.000Z"), true, now, zone))
-        assertEquals("29 sep", rowMeta(item("A", "2026-09-28T21:00:00.000Z"), true, now, zone))           // ≥ 7 zile: data, nu ziua
+        assertEquals("acum 4 zile", rowMeta(item("A", "2026-10-01T21:00:00.000Z"), true, now, zone))
+        assertEquals("acum 7 zile", rowMeta(item("A", "2026-09-28T21:00:00.000Z"), true, now, zone))      // `lateLabel`: până la 7 zile
+        assertEquals("28 sep", rowMeta(item("A", "2026-09-27T21:00:00.000Z"), true, now, zone))           // mai vechi: data
     }
 
     @Test fun interogareaÎncepeDeLaOriceRestanțăȘiSeOpreșteLaZiua7() {

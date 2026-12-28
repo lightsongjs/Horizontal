@@ -1,18 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Capul de grup: „Restanțe 2" (roșu, cu ceas), „Azi 3", „Mâine joi 15 oct", „Vineri 16 oct". Culorile se pun la fiecare legare. -->
+<!-- Capul de grup: „Restanțe 2" (roșu), „Fixate 1", „Azi 3" sau, la zilele următoare, numărul zilei mare + „Mâine", ca în „7 zile".
+     Linia e sub cap, nu între rânduri. Culorile se pun la fiecare legare. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/s_root"
-    android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:orientation="horizontal" android:gravity="center_vertical"
-    android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="14dp" android:paddingBottom="4dp">
-    <ImageView android:id="@+id/s_icon" android:layout_width="15dp" android:layout_height="15dp" android:layout_marginEnd="6dp"
-        android:src="@drawable/ic_widget_clock" android:tint="@color/w_danger" android:visibility="gone"
-        android:importantForAccessibility="no" />
-    <TextView android:id="@+id/s_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:fontFamily="sans-serif-medium" android:textStyle="bold" android:textSize="13.5sp" android:textColor="@color/w_ink" />
-    <TextView android:id="@+id/s_count" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_marginStart="6dp" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum"
-        android:textSize="13.5sp" android:textColor="@color/w_ink3" />
-    <TextView android:id="@+id/s_date" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_marginStart="8dp" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum"
-        android:textSize="12sp" android:textColor="@color/w_ink3" />
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+    android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="11dp" android:paddingBottom="3dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+        android:gravity="center_vertical" android:paddingBottom="5dp">
+        <ImageView android:id="@+id/s_icon" android:layout_width="14dp" android:layout_height="14dp" android:src="@drawable/ic_widget_pin" android:tint="@color/w_ink2" android:importantForAccessibility="no" android:layout_marginEnd="6dp" android:visibility="gone" />
+        <TextView android:id="@+id/s_day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:textSize="22sp" android:textColor="@color/w_ink" android:maxLines="1" android:layout_marginEnd="7dp" android:textStyle="bold" android:letterSpacing="-0.02" android:fontFeatureSettings="tnum" android:includeFontPadding="false" android:visibility="gone" />
+        <TextView android:id="@+id/s_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:textSize="14.5sp" android:textColor="@color/w_ink" android:maxLines="1" android:textStyle="bold" />
+        <TextView android:id="@+id/s_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:textSize="13sp" android:textColor="@color/w_ink3" android:maxLines="1" android:layout_marginStart="6dp" android:fontFeatureSettings="tnum" />
+    </LinearLayout>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/w_sep" />
 </LinearLayout>

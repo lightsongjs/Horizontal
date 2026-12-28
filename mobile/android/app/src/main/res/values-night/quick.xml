@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="hz_chip">#26262C</color>
-    <color name="hz_on_accent">#0B0B0E</color>
-    <color name="hz_danger">#DF8B84</color>
+    <color name="hz_chip">#363941</color>
+    <color name="hz_on_accent">#10131A</color>
+    <color name="hz_danger">#FF8A8A</color>
 
     <!-- `:root` întunecat din src/styles.css. -->
-    <color name="q_surface">#1B1C1F</color>
-    <color name="q_surface_2">#232428</color>
-    <color name="q_txt">#EEEFF1</color>
-    <color name="q_dim">#A6ABB3</color>
-    <color name="q_faint">#757A83</color>
-    <color name="q_placeholder">#757A83</color>
-    <color name="q_accent">#5B8DFF</color>
-    <color name="q_accent_soft">#265B8DFF</color>
-    <color name="q_urgent">#FF9548</color>
-    <color name="q_urgent_soft">#26FF9548</color>
-    <color name="q_on_accent">#FFFFFF</color>
-    <color name="q_mark">#405B8DFF</color>
-    <color name="q_ripple">#265B8DFF</color>
+    <color name="q_surface">#292B31</color>
+    <color name="q_surface_2">#363941</color>
+    <color name="q_txt">#F1F0ED</color>
+    <color name="q_dim">#B4B4BB</color>
+    <color name="q_faint">#989AA4</color>
+    <color name="q_placeholder">#989AA4</color>
+    <color name="q_accent">#6FA0FF</color>
+    <color name="q_accent_soft">#296FA0FF</color>
+    <color name="q_urgent">#FFA05C</color>
+    <color name="q_urgent_soft">#26FFA05C</color>
+    <color name="q_on_accent">#10131A</color>
+    <color name="q_mark">#406FA0FF</color>
+    <color name="q_ripple">#266FA0FF</color>
 </resources>

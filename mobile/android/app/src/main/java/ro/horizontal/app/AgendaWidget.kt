@@ -7,17 +7,20 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Build
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import ro.horizontal.app.core.*
 import java.time.ZoneId
 
 /**
- * Agenda: restanțe + 7 zile (fixatele lor sus), în „Senin" (`design/android-widget/index.html`).
+ * Agenda: restanțe + 7 zile (fixatele lor sus), desenate ca pagina „Azi" de pe telefon (`design/things/index.html`).
  * Desenul e o funcție de `PlanStore` — nicio stare proprie. Două forme, alese de
  * launcher după mărime (API 31, fără rundă prin aplicație): 4×4 și compactul 4×2.
  */
@@ -98,7 +101,6 @@ class AgendaWidget : AppWidgetProvider() {
                 PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             // Trei tipuri de element: cap de grup, rând, „Nimic pe azi".
             val items = RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(3)
-            val c = Colors(ctx)
             var n = 0
             val limit = if (compact) COMPACT_LIMIT else Int.MAX_VALUE
             if (freeToday(sections, now, zone)) {
@@ -108,11 +110,10 @@ class AgendaWidget : AppWidgetProvider() {
             sections.forEachIndexed { i, sec ->
                 if (n >= limit) return@forEachIndexed
                 val headShown = showsHead(i, sec)
-                if (headShown) { items.addItem(-(i + 1).toLong(), head(ctx, sec, compact, c)); n++ }
-                sec.items.forEachIndexed { j, it ->
-                    if (n >= limit) return@forEachIndexed
-                    // Linia de păr doar ÎNTRE rânduri: primul dintr-un grup (sau primul din listă) n-o are.
-                    items.addItem(it.id.hashCode().toLong() shl 8, row(ctx, it, sec.overdue, sec.pinned, j > 0, now, zone, compact, c)); n++
+                if (headShown) { items.addItem(-(i + 1).toLong(), head(ctx, sec, compact)); n++ }
+                for (it in sec.items) {
+                    if (n >= limit) break
+                    items.addItem(it.id.hashCode().toLong() shl 8, row(ctx, it, sec.overdue, sec.pinned, now, zone, compact)); n++
                 }
             }
             v.setRemoteAdapter(R.id.w_list, items.build())
@@ -121,69 +122,55 @@ class AgendaWidget : AppWidgetProvider() {
 
         private const val FREE_ID = -1000L
 
-        private class Colors(ctx: Context) {
-            val danger = ContextCompat.getColor(ctx, R.color.w_danger)
-            val ink = ContextCompat.getColor(ctx, R.color.w_ink)
-            val ink2 = ContextCompat.getColor(ctx, R.color.w_ink2)
-            val ink3 = ContextCompat.getColor(ctx, R.color.w_ink3)
-            val ring = ContextCompat.getColor(ctx, R.color.w_ring_default)
-        }
+        /** `--ink` din pagină: culoarea proiectului, apropiată de alb (tema închisă) sau de negru (cea deschisă). */
+        private fun ink(color: Int, night: Boolean) = ColorUtils.blendARGB(color, if (night) Color.WHITE else Color.BLACK, if (night) 0.22f else 0.24f)
 
-        /** Culoarea cu alfa înmulțit — inelul e puțin mai stins decât discul „gata" (78% în machetă). */
-        private fun fade(color: Int, alpha: Float) = (((color ushr 24) * alpha).toInt() shl 24) or (color and 0x00FFFFFF)
-
+        /*
+         * Culorile se trimit ca RESURSE (`setColor`), nu ca valori: le rezolvă launcher-ul, deci
+         * widget-ul trece singur pe tema închisă fără să fie redesenat.
+         */
         @RequiresApi(31)
-        private fun head(ctx: Context, sec: AgendaSection, compact: Boolean, c: Colors): RemoteViews {
+        private fun head(ctx: Context, sec: AgendaSection, compact: Boolean): RemoteViews {
             val h = RemoteViews(ctx.packageName, if (compact) R.layout.widget_agenda_section_compact else R.layout.widget_agenda_section)
             val sh = sectionHead(sec)
             h.setTextViewText(R.id.s_label, sh.label)
             // Explicit la fiecare legare: capetele se refolosesc și ele.
-            h.setTextColor(R.id.s_label, if (sec.overdue) c.danger else c.ink)
-            // Iconița: ceasul roșu al restanțelor sau piuneza fixatelor — tot explicit, capul e refolosit.
-            h.setImageViewResource(R.id.s_icon, if (sec.pinned) R.drawable.ic_widget_pin else R.drawable.ic_widget_clock)
-            h.setInt(R.id.s_icon, "setColorFilter", if (sec.pinned) c.ink2 else c.danger)
-            h.setViewVisibility(R.id.s_icon, if (sec.overdue || sec.pinned) View.VISIBLE else View.GONE)
-            h.setTextViewText(R.id.s_count, if (sh.date == null) sec.items.size.toString() else "")
-            h.setTextColor(R.id.s_count, if (sec.overdue) fade(c.danger, 0.7f) else c.ink3)
-            h.setViewVisibility(R.id.s_count, if (sh.date == null) View.VISIBLE else View.GONE)
-            h.setTextViewText(R.id.s_date, sh.date ?: "")
-            h.setViewVisibility(R.id.s_date, if (sh.date != null) View.VISIBLE else View.GONE)
+            h.setColor(R.id.s_label, "setTextColor", if (sec.overdue) R.color.w_danger else R.color.w_ink)
+            h.setViewVisibility(R.id.s_icon, if (sec.pinned) View.VISIBLE else View.GONE)
+            h.setTextViewText(R.id.s_day, sh.day ?: "")
+            h.setViewVisibility(R.id.s_day, if (sh.day != null) View.VISIBLE else View.GONE)
+            h.setTextViewText(R.id.s_count, if (sh.day == null) sec.items.size.toString() else "")
+            h.setViewVisibility(R.id.s_count, if (sh.day == null) View.VISIBLE else View.GONE)
             return h
         }
 
         @RequiresApi(31)
-        private fun row(ctx: Context, it: AgendaItem, sectionOverdue: Boolean, pinned: Boolean, separated: Boolean, now: Long, zone: ZoneId,
-                        compact: Boolean, c: Colors): RemoteViews {
+        private fun row(ctx: Context, it: AgendaItem, sectionOverdue: Boolean, pinned: Boolean, now: Long, zone: ZoneId,
+                        compact: Boolean): RemoteViews {
             val r = RemoteViews(ctx.packageName, if (compact) R.layout.widget_agenda_row_compact else R.layout.widget_agenda_row)
             r.setTextViewText(R.id.r_title, it.title)
             // O fixată își spune ziua („Mâine 10:00") și e roșie dacă e restantă, ca `day` de pe `TaskRow`.
             val overdue = if (pinned) isOverdueItem(it, now, zone) else sectionOverdue
             val meta = rowMeta(it, overdue, now, zone, pinned)
-            r.setViewVisibility(R.id.r_pin, if (pinned) View.VISIBLE else View.GONE)
+            // Tot ce urmează e explicit pe FIECARE rând: lista refolosește rândurile la derulare, iar o
+            // culoare sau un semn pus o dată rămânea pe rândul refolosit.
             r.setTextViewText(R.id.r_meta, meta)
             r.setViewVisibility(R.id.r_meta, if (meta.isEmpty()) View.GONE else View.VISIBLE)
-            // Tot ce urmează e explicit pe FIECARE rând: lista refolosește rândurile la derulare, iar o
-            // culoare / un inel urgent / o linie puse o dată rămâneau pe rândul refolosit.
-            r.setTextColor(R.id.r_meta, if (overdue) c.danger else c.ink2)
-            r.setInt(R.id.r_root, "setBackgroundResource",
-                if (!separated) 0 else if (compact) R.drawable.w_row_sep_compact else R.drawable.w_row_sep)
-            val project = accentArgb(it.projectAccent) ?: c.ring
-            r.setViewVisibility(R.id.r_check, if (it.urgent) View.GONE else View.VISIBLE)
-            r.setViewVisibility(R.id.r_check_urg, if (it.urgent) View.VISIBLE else View.GONE)
-            val checked = intArrayOf(android.R.attr.state_checked)
-            r.setColorStateList(R.id.r_check, "setButtonTintList",
-                ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(project, fade(project, 0.78f))))
-            r.setColorStateList(R.id.r_check_urg, "setButtonTintList", ColorStateList.valueOf(c.danger))
+            r.setColor(R.id.r_meta, "setTextColor", if (overdue) R.color.w_danger else R.color.w_ink2)
+            r.setViewVisibility(R.id.r_urgent, if (it.urgent) View.VISIBLE else View.GONE)
+            r.setViewVisibility(R.id.r_repeat, if (it.recurring) View.VISIBLE else View.GONE)
+            r.setViewVisibility(R.id.r_bell, if (it.hasReminder) View.VISIBLE else View.GONE)
+            // Pătratul e gri; culoarea proiectului apare când e bifat, ca în pagină.
+            val accent = accentArgb(it.projectAccent)
+            r.setColorStateList(R.id.r_check, "setButtonTintList", checkTint(ctx, accent, night = false), checkTint(ctx, accent, night = true))
             r.setCompoundButtonChecked(R.id.r_check, false)
-            r.setCompoundButtonChecked(R.id.r_check_urg, false)
-            r.setInt(R.id.r_dot, "setColorFilter", project)
-            r.setViewVisibility(R.id.r_dot, if (it.project != null) View.VISIBLE else View.GONE)
-            if (!compact) {
-                r.setViewVisibility(R.id.r_proj, if (it.project != null || it.recurring || it.hasReminder) View.VISIBLE else View.GONE)
+            if (compact) {
+                // Pe o linie numele proiectului nu încape: rămâne punctul în culoarea lui.
+                r.setViewVisibility(R.id.r_dot, if (it.project != null && accent != null) View.VISIBLE else View.GONE)
+                r.setInt(R.id.r_dot, "setColorFilter", accent ?: 0)
+            } else {
                 r.setTextViewText(R.id.r_project, it.project ?: "")
                 r.setViewVisibility(R.id.r_project, if (it.project != null) View.VISIBLE else View.GONE)
-                r.setViewVisibility(R.id.r_repeat, if (it.recurring) View.VISIBLE else View.GONE)
-                r.setViewVisibility(R.id.r_bell, if (it.hasReminder) View.VISIBLE else View.GONE)
             }
             // Tot ce desenează foaia tichetului în primul cadru, fără să aștepte rețeaua.
             val base = Intent().putExtra(WidgetTapActivity.EXTRA_ID, it.id).putExtra(TicketActivity.EXTRA_TITLE, it.title)
@@ -196,8 +183,18 @@ class AgendaWidget : AppWidgetProvider() {
                 .putExtra(WidgetTapActivity.EXTRA_DUE, it.dueAt).putExtra(WidgetTapActivity.EXTRA_TITLE, it.title)
                 .putExtra(WidgetTapActivity.EXTRA_ALL_DAY, it.allDay))
             r.setOnCheckedChangeResponse(R.id.r_check, done)
-            r.setOnCheckedChangeResponse(R.id.r_check_urg, done)
             return r
+        }
+
+        private fun checkTint(ctx: Context, accent: Int?, night: Boolean): ColorStateList {
+            val cfg = Configuration(ctx.resources.configuration).apply {
+                uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                    if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+            }
+            val themed = ctx.createConfigurationContext(cfg)
+            val done = accent?.let { ink(it, night) } ?: ContextCompat.getColor(themed, R.color.w_accent)
+            return ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                intArrayOf(done, ContextCompat.getColor(themed, R.color.w_box)))
         }
 
         fun ids(ctx: Context): IntArray = AppWidgetManager.getInstance(ctx).getAppWidgetIds(ComponentName(ctx, AgendaWidget::class.java))
