@@ -86,7 +86,7 @@ Mockup aprobat: `design/wave-bar/index.html`. Un singur rând deasupra listei:
 - Tastele `,` / `.` = valul anterior / următor (Notițele sunt primele, fără
   ocolire la capete). Toate trec prin `shouldIgnoreKey`.
 - Rândurile din „Listă" au inelul `.ck` în culoarea proiectului (`--pc` pe
-  `.panel`, ca în „Cards"); urgentul e inelul chihlimbar, ID-ul stă în coadă pe
+  `.panel`, ca în „Cards"); urgentul e fulgerul din coadă (`UrgentMark`), ID-ul stă în coadă pe
   desktop și iese sub 900px.
 
 ## Navigarea din tastatură („Mod Vim”)

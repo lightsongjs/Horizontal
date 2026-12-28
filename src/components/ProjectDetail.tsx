@@ -8,7 +8,7 @@ import { ThemesView } from './ThemesView'
 export type Tab = 'ordine' | 'list' | 'graf' | 'teme'
 
 const TABS: { key: Tab; label: string }[] = [
-  { key: 'list', label: 'List' },
+  { key: 'list', label: 'Listă' },
   { key: 'ordine', label: 'Cards' },
   { key: 'graf', label: 'Hartă' },
   { key: 'teme', label: 'Teme' },

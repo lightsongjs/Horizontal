@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { useCallback, useMemo, useRef } from 'react'
 import { useHorizontal } from '../store'
 import { useUI } from '../ui'
@@ -8,12 +9,14 @@ import { NoWaves } from './NoWaves'
 import { BulkBar } from './BulkBar'
 import { useHideDone, useOrderedLayers, useWaveActions, useVimNav } from '../hooks'
 import { layerVar } from '../lib/layerColors'
+import { startGroups } from '../lib/startGroups'
 
 export function OrdineView() {
   const { waves, activeWave, blockedByObstacle, byId, project } = useHorizontal()
   const [hideDone, toggleHideDone] = useHideDone()
   const orderedLayers = useOrderedLayers(hideDone)
-  const flatLayers = useMemo(() => orderedLayers.map((g) => g.ids), [orderedLayers])
+  const groups = useMemo(() => startGroups(orderedLayers), [orderedLayers])
+  const flatLayers = useMemo(() => groups.map((g) => g.ids), [groups])
 
   const wa = useWaveActions()
   const { focusedId } = useVimNav(flatLayers)
@@ -50,9 +53,9 @@ export function OrdineView() {
       ) : orderedLayers.length === 0 ? (
         <p className="empty">Niciun tichet în acest sprint. Apasă + ca să adaugi unul.</p>
       ) : (
-        orderedLayers.map((g, i) => {
-          const ready = i === 0
-          const color = layerVar(i)
+        groups.map((g) => {
+          const ready = g.key === 'now'
+          const color = layerVar(g.i)
           // „Se poate începe" e o afirmație despre lucru de luat ACUM — un
           // tichet bifat nu mai e asta. `blockedBy` deja îl omite din hartă
           // (vezi lib/obstacles.ts), dar contorul îl număra ca „liber" în
@@ -63,17 +66,16 @@ export function OrdineView() {
           const liveIds = g.ids.filter((id) => !byId[id]?.done)
           const freeCount = liveIds.filter((id) => !blockedByObstacle[id]?.length).length
           return (
-            <div key={g.L} className={`layer ${ready ? 'ready' : ''}`} style={{ '--layer-color': color } as React.CSSProperties}>
+            <div key={g.key} className={`layer ${ready ? 'ready' : ''}`} style={{ '--layer-color': color } as React.CSSProperties}>
               <div className="layer-head">
-                <div className="layer-num">{g.L + 1}</div>
+                <div className="layer-num">{g.key === 'done' ? <Icon name="check" size={13} /> : g.i + 1}</div>
                 <div>
-                  <h4>{ready ? 'Începe aici' : `Layer ${g.L + 1}`}</h4>
+                  <h4>{g.label}</h4>
                   <div className="sub">
-                    {ready ? 'Nu depinde de nimic din acest sprint' : `Depinde de layer ${g.L}`} ·{' '}
+                    {{ now: 'Nu așteaptă nimic', next: 'După ce termini ce e mai sus', later: 'Mai are pași înainte', done: 'Gata în acest sprint' }[g.key]} ·{' '}
                     {freeCount < liveIds.length ? `se poate începe · ${freeCount} din ${liveIds.length}` : `${g.ids.length} tichete`}
                   </div>
                 </div>
-                {ready && <span className="badge-now">Acum</span>}
               </div>
               {g.ids.map((id) => (
                 <TicketCard

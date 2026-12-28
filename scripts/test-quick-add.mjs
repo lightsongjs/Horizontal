@@ -222,7 +222,7 @@ try {
   check('după golire jetonul e iar „Dată”', (await desk.locator('.qab .qs-due').innerText()).trim() === 'Dată')
   await desk.locator('.qab .qa-input').fill('ring #exemplu !')
   await desk.waitForTimeout(150)
-  check('urgent din „!” = inelul chihlimbar', (await desk.locator('.qab .ck.urg').count()) === 1)
+  check('urgent din „!” ajunge pe rând', (await desk.locator('.qab .ck.urg').count()) === 1)
   check('#proiect colorează jetonul de proiect', (await desk.locator('.qab .qs-proj.tinted').count()) === 1)
   const oneRow = await desk.evaluate(() => {
     const bar = document.querySelector('.qab .qs-bar')

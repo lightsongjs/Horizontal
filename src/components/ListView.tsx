@@ -7,7 +7,8 @@ import { NoWaves } from './NoWaves'
 import { BulkBar } from './BulkBar'
 import { useHideDone, useOrderedLayers, useWaveActions, useVimNav, useCanWrite } from '../hooks'
 import { layerVar } from '../lib/layerColors'
-import { DueChip } from './DueChip'
+import { DueChip, UrgentMark } from './DueChip'
+import { startGroups, waitingOn } from '../lib/startGroups'
 import { TaskProgress } from './TaskProgress'
 import { ObstacleChip } from './ObstacleChip'
 import { TitleText, openTitleLink } from './TitleText'
@@ -94,7 +95,7 @@ export function ListView() {
       const issues = ids.map((id) => byId[id]).filter((i) => !!i)
       return issues.some(isPinnedOpen) ? pinnedFirst(issues).map((i) => i.id) : ids
     }
-    return orderedLayers
+    return startGroups(orderedLayers)
       .map((g) => ({ ...g, ids: pinnedTop(g.ids.filter(matches)) }))
       .filter((g) => g.ids.length > 0)
   }, [orderedLayers, personFilter, byId])
@@ -155,15 +156,14 @@ export function ListView() {
                 : 'Niciun tichet pentru acest filtru.'}
           </p>
         ) : (
-          visibleLayers.map((g, i) => (
+          visibleLayers.map((g) => (
             <div
-              key={g.L}
+              key={g.key}
               className="list-group"
-              style={{ '--layer-color': layerVar(i) } as React.CSSProperties}
+              style={{ '--layer-color': layerVar(g.i) } as React.CSSProperties}
             >
               <div className="list-group-head">
-                <span className="list-group-num">{g.L + 1}</span>
-                <span className="list-group-label">{i === 0 ? 'Începe aici' : `Layer ${g.L + 1}`}</span>
+                <span className="list-group-label">{g.label}</span>
                 <span className="list-group-count">{g.ids.length}</span>
               </div>
               {g.ids.map((id) => {
@@ -173,6 +173,7 @@ export function ListView() {
                 const theme = it.theme ? themeOf(it.theme) : undefined
                 const isSelected = wa.selectedIds.has(id)
                 const obstructed = Boolean(blockedByObstacle[id]?.length)
+                const waits = waitingOn(it, byId)
                 const treeClass = wa.treeViewActive
                   ? wa.highlightedIds === null
                     ? ''
@@ -188,7 +189,8 @@ export function ListView() {
                   (inSelect ? ' in-select' : '') +
                   treeClass +
                   (focusedId === id ? ' vim-focused' : '') +
-                  (obstructed ? ' blocat' : '')
+                  (obstructed ? ' blocat' : '') +
+                  (waits.length > 0 ? ' waits' : '')
 
                 const handleClick = (e: React.MouseEvent) => {
                   if (wa.treeViewActive) wa.handleTreeSelect(id)
@@ -256,6 +258,13 @@ export function ListView() {
                         ? <RowPin pinned={pinned} onToggle={() => void ta.run({ kind: 'pin', value: !pinned }, [id])} />
                         : pinned && <PinMark />}
                       <TaskProgress desc={it.desc} />
+                      {waits.length > 0 && (
+                        <span className="row-wait" title={waits.map((w) => w.title).join('\n')}>
+                          <span className="row-wait-t">așteaptă {waits[0].title}</span>
+                          {waits.length > 1 && <span>+{waits.length - 1}</span>}
+                        </span>
+                      )}
+                      {it.urgent && !it.done && <UrgentMark />}
                       <DueChip issue={it} />
                       <ObstacleChip issueId={id} />
                       {/* ID-ul în coadă: pe desktop se caută după el; sub

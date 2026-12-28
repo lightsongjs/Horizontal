@@ -6,6 +6,7 @@ import { HorizontalProvider, useHorizontal } from './store'
 import { UIProvider, useUI } from './ui'
 import { Login } from './components/Login'
 import { ProjectDetail, type Tab } from './components/ProjectDetail'
+import { DayLine } from './components/DayLine'
 import { SheetHost } from './components/SheetHost'
 import { Sidebar } from './components/Sidebar'
 import { newWindowOpener } from './lib/newWindow'
@@ -82,8 +83,8 @@ function smartCrumb(kind: SmartListKind, now: Date): string {
   return `${DAYS_FULL[now.getDay()]}, ${now.getDate()} ${MON_FULL[now.getMonth()]}`
 }
 
-function Header({ onNewIssue, onSearch, onProjectSettings, onRefresh, onInfo, canWrite, smartList, onDrawer, sidebarCollapsed, onToggleSidebar, inbox = false, filterId = null }: { onNewIssue: () => void; onSearch: () => void; onProjectSettings: () => void; onRefresh: () => void; onInfo: () => void; canWrite: boolean; smartList: SmartListKind | null; /** ☰ de pe telefon: sertarul de navigare. */ onDrawer: () => void; sidebarCollapsed: boolean; onToggleSidebar: () => void; /** „Ale mele" — opțional, ca vechile call-site-uri (fără el) să rămână valide. */ inbox?: boolean; /** Filtrul salvat de pe ecran. */ filterId?: string | null }) {
-  const { project, completion, smartLists, refreshing, syncStatus, savedFilters, filterCounts, projects, assignees } = useHorizontal()
+function Header({ onNewIssue, onNewTask, onSearch, onProjectSettings, onRefresh, onInfo, canWrite, smartList, onDrawer, sidebarCollapsed, onToggleSidebar, inbox = false, filterId = null }: { onNewIssue: () => void; /** „+ Sarcină” dintr-o listă de zi: rândul de captură. */ onNewTask: () => void; onSearch: () => void; onProjectSettings: () => void; onRefresh: () => void; onInfo: () => void; canWrite: boolean; smartList: SmartListKind | null; /** ☰ de pe telefon: sertarul de navigare. */ onDrawer: () => void; sidebarCollapsed: boolean; onToggleSidebar: () => void; /** „Ale mele" — opțional, ca vechile call-site-uri (fără el) să rămână valide. */ inbox?: boolean; /** Filtrul salvat de pe ecran. */ filterId?: string | null }) {
+  const { project, smartLists, refreshing, syncStatus, savedFilters, filterCounts, projects, assignees } = useHorizontal()
   const filter = filterId ? savedFilters.find((f) => f.id === filterId) ?? null : null
   const syncText = syncLabel(syncStatus)
   const list = smartList ? SMART_LISTS.find((s) => s.kind === smartList) : null
@@ -94,7 +95,6 @@ function Header({ onNewIssue, onSearch, onProjectSettings, onRefresh, onInfo, ca
   // peste un ecran care n-are treabă cu el.
   // La fel pe un filtru: proiectul din store e al tichetului docat.
   const projectChrome = inbox || filterId || smartList ? null : project
-  const pct = projectChrome ? Math.round(completion(projectChrome.id) * 100) : 0
   const listCount = smartList === 'today' ? smartLists.overdue.length + smartLists.today.length
     : smartList === 'week' ? smartLists.week.reduce((n, d) => n + d.issues.length, 0)
     : filter ? filterCounts[filter.id] ?? 0
@@ -106,7 +106,10 @@ function Header({ onNewIssue, onSearch, onProjectSettings, onRefresh, onInfo, ca
     })
     : ''
   return (
-    <header>
+    <header
+      className={projectChrome ? 'band' : undefined}
+      style={projectChrome?.accent ? ({ ['--pc' as string]: projectChrome.accent }) : undefined}
+    >
       {/* Comutatorul sidebar-ului: primul în header, fiindcă pe desktop `.back`
           și logo-ul sunt ascunse — el ocupă colțul din care oricum pornește
           navigarea. Ascuns sub 900px de CSS: acolo nu există sidebar. */}
@@ -133,23 +136,12 @@ function Header({ onNewIssue, onSearch, onProjectSettings, onRefresh, onInfo, ca
           <div className={`logo${list?.kind === 'today' ? ' star' : ''}`}>{inbox ? <Icon name="people" size={20} /> : list ? <Icon name={list.icon} size={list.kind === 'today' ? 24 : 20} /> : filterId ? <Icon name={filter?.icon ?? 'filter'} size={20} /> : projectChrome ? projectChrome.prefix.slice(0, 2) : 'H'}</div>
           <h1>
             {inbox ? 'Ale mele' : list ? list.label : filterId ? filter?.name ?? 'Filtru' : projectChrome ? projectChrome.name : 'Horizontal'}
-            {(list || filter) && listCount > 0 && <span className="hcount">{listCount}</span>}
+            {(list || filter) && listCount > 0 && <span className="hcount">{listCount}{list?.kind === 'today' ? (listCount === 1 ? ' rămasă' : ' rămase') : ''}</span>}
           </h1>
         </div>
         <div className="crumb">
           {inbox ? 'Ce ți-a pasat cineva.' : list ? smartCrumb(list.kind, new Date()) : filterId ? filterCrumb : projectChrome ? projectChrome.description : 'Conturi și acces'}        </div>
       </div>
-      {projectChrome && (
-        <div className="hprog">
-          <span className="dot" />
-          <span>{pct}%</span>
-        </div>
-      )}
-      {projectChrome && canWrite && (
-        <button className="header-new-btn" onClick={onNewIssue} title="Tichet nou (C)">
-          + Tichet
-        </button>
-      )}
       {/* Not gated on canWrite, unlike its neighbours: searching changes
           nothing, so a read-only member must be able to do it. */}
       {(
@@ -177,6 +169,13 @@ function Header({ onNewIssue, onSearch, onProjectSettings, onRefresh, onInfo, ca
       >
         <Icon name="refresh" size={15} />
       </button>
+      {/* Același buton, în același loc, pe orice ecran unde se poate adăuga. */}
+      {(smartList || (projectChrome && canWrite)) && (
+        <button className="header-new-btn" onClick={smartList ? onNewTask : onNewIssue} title="Sarcină nouă (C)">
+          <Icon name="add" size={16} /> Sarcină
+        </button>
+      )}
+      {smartList === 'today' && <DayLine />}
     </header>
   )
 }
@@ -1539,7 +1538,7 @@ function Shell({ onSplit }: { onSplit?: (s: SplitState) => void }) {
       />}
       <div className="app-body">
         {paneMode && <PaneBar route={paneRoute} peer={panePeer} onBack={() => closeSheet()} onClose={() => { if (paneTryClose()) postPaneClose() }} />}
-        {ta.selectMode && ta.narrow && taskList ? <SelectionHeader /> : <Header onNewIssue={openNewIssue} onSearch={() => {
+        {ta.selectMode && ta.narrow && taskList ? <SelectionHeader /> : <Header onNewIssue={openNewIssue} onNewTask={() => { if (writableProjects.length) setFocusQuickAdd((n) => n + 1) }} onSearch={() => {
           // Focus în gestul atingerii, ca la foaia rapidă: altfel telefonul nu ridică tastatura.
           if (!leaveDocked()) return
           flushSync(() => setShowSearch(true))

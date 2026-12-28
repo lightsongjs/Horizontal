@@ -6,28 +6,28 @@
   /* „Senin" (design/redesign/index.html, direcția A, 2026-10-14): alb curat,
      un albastru, culoarea proiectului pe bifă. Ierarhia rămâne prin salt
      tonal și umbră, nu prin chenare. Tema închisă aici, cea deschisă mai jos. */
-  --bg: #141517;
-  --surface: #1B1C1F;
-  --surface-2: #232428;
+  --bg: #1B1C21;
+  --surface: #222329;
+  --surface-2: #26272E;
   /* Al treilea ton: jetoane, piste, fundal de câmp — pus PE un card. */
-  --surface-3: #2B2D32;
-  --line: #2A2C31;
-  --border-strong: #3A3D44;
-  --line-soft: #1F2024;
-  --txt: #EEEFF1;
-  --txt-dim: #A6ABB3;
-  --txt-faint: #757A83;
-  --accent: #5B8DFF;
-  --accent-2: #4A7BF0;
-  --accent-soft: rgba(91,141,255,0.15);
+  --surface-3: #30323A;
+  --line: #2E2F37;
+  --border-strong: #444651;
+  --line-soft: #292A31;
+  --txt: #F1F0ED;
+  --txt-dim: #B9B8BD;
+  --txt-faint: #9B9BA4;
+  --accent: #8FB0FF;
+  --accent-2: #A6C0FF;
+  --accent-soft: rgba(143,176,255,0.15);
   --done: #3DBF85;
   --done-soft: rgba(61,191,133,0.14);
-  --blocked: #FF6369;
-  --blocked-soft: rgba(255,99,105,0.13);
+  --blocked: #FF8A8A;
+  --blocked-soft: rgba(255,138,138,0.13);
   /* Urgent = chihlimbar, nu roșu: roșul e al restanței și al ștergerii, iar
      galbenul (`--star`) e al lui „Azi". 8.4:1 pe --bg, 6:1 pe --urgent-soft. */
-  --urgent: #FF9548;
-  --urgent-soft: rgba(255,149,72,0.15);
+  --urgent: #FFA05C;
+  --urgent-soft: rgba(255,160,92,0.15);
   --active: #FFC53D;
   --active-soft: rgba(255,197,61,0.13);
   --star: #FFC53D;
@@ -48,7 +48,10 @@
   /* Textul care stă PE accent (sau pe o culoare semantică). Fundalul paginii,
      nu alb: #FAFAF9 pe #818CF8 dă 2,98:1, iar #0B0B0E pe #818CF8 dă ~8:1.
      Pe tema deschisă --bg e oricum cvasi-alb, deci merge în ambele. */
-  --on-accent: #FFFFFF;
+  --on-accent: #15161A;
+  /* „Liniște" (design/elegant): bara laterală, rândul ales, culoarea proiectului. */
+  --side: #15161A;
+  --sel: #2C3040;
   /* Aliasuri pentru jetoane pe care CSS-ul le cerea fără ca ele să existe. */
   --card: var(--surface);
   --card-hi: var(--surface-2);
@@ -140,29 +143,32 @@ svg {
 /* LIGHT THEME */
 [data-theme='light'] {
   --bg: #FFFFFF;
-  --field-bg: #F6F7F9;
+  --field-bg: #F5F4F1;
   --surface: #FFFFFF;
-  --surface-2: #F6F7F9;
-  --surface-3: #EEF0F3;
-  --line: #E6E8EC;
-  --line-soft: #EEF0F3;
-  --txt: #1A1C20;
-  --txt-dim: #565C66;
-  --txt-faint: #868C96;
-  --accent: #2F6BFF;
-  --accent-2: #1F55E0;
-  --accent-soft: #EBF1FF;
+  --surface-2: #F5F4F1;
+  --surface-3: #ECEAE5;
+  --line: #E8E6E1;
+  --line-soft: #EFEDE9;
+  --txt: #1D1E22;
+  --txt-dim: #55565E;
+  --txt-faint: #696A73;
+  --accent: #2B5BD7;
+  --accent-2: #1F4BBF;
+  --accent-soft: #E8EEFC;
+  --on-accent: #FFFFFF;
+  --side: #F5F4F1;
+  --sel: #E8EEFC;
   --done: #1F9D60;
   --done-soft: rgba(31,157,96,0.10);
-  --blocked: #E5484D;
+  --blocked: #C62F3B;
   --blocked-soft: #FDEEEE;
   /* 4.1:1 pe alb, 3.7:1 pe --urgent-soft (inelul și iconița, nu text mic). */
-  --urgent: #D05A00;
+  --urgent: #B34A00;
   --urgent-soft: #FFF0E3;
   --active: #C98A00;
   --active-soft: rgba(245,176,0,0.12);
   --star: #F5B000;
-  --border-strong: #D5D9DF;
+  --border-strong: #D6D3CC;
   --placeholder: #A0A6AF;
   --amb: 0 1px 2px rgba(16,24,40,0.05), 0 6px 20px rgba(16,24,40,0.07);
   --amb-lg: 0 2px 6px rgba(16,24,40,0.06), 0 18px 44px rgba(16,24,40,0.12);
@@ -280,24 +286,6 @@ header { flex-wrap: wrap; row-gap: 2px; }
 .back:active {
   background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
-.hprog {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: calc(12px * var(--text-scale));
-  font-weight: 700;
-  color: var(--done);
-  background: var(--done-soft);
-  padding: 4px 9px;
-  border-radius: var(--r-s);
-}
-.hprog .dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--done);
-}
-
 /* SCROLL BODY */
 main {
   flex: 1;
@@ -663,7 +651,6 @@ main {
 }
 .list-check:hover .ck:not(.on) { background: color-mix(in srgb, var(--pc, var(--txt-faint)) 12%, transparent); }
 .ck.on { background: var(--pc, var(--done)); box-shadow: none; }
-.ck.urg { box-shadow: inset 0 0 0 2px var(--urgent); background: var(--urgent-soft); }
 .list-row.done .list-check { color: var(--done); }
 .tk > .check {
   position: absolute;
@@ -7343,7 +7330,6 @@ body:has(.qab) { overflow-y: auto; }
 .qab .qa-row { gap: 2px 12px; min-height: 30px; margin: 0; }
 /* Pe --surface, nu pe --bg: inelul se amestecă în fundalul pe care stă. */
 .qab .ck { flex-shrink: 0; box-shadow: inset 0 0 0 1.75px color-mix(in srgb, var(--pc, var(--txt-faint)) 80%, var(--surface)); }
-.qab .ck.urg { box-shadow: inset 0 0 0 2px var(--urgent); background: var(--urgent-soft); }
 .qab .qa-wrap { height: 30px; }
 .qab .qa-mirror,
 .qab .qa-input { font-size: calc(17px * var(--text-scale)); line-height: 30px; }
@@ -8188,7 +8174,7 @@ body:has(.qab) { overflow-y: auto; }
   .vim-pill { gap: 8px; }
   .vim-pill.above-find { bottom: 64px; }
   .vim-pill-mode {
-    font-family: var(--mono); font-weight: 600; color: #fff; background: var(--accent);
+    font-family: var(--mono); font-weight: 600; color: var(--on-accent); background: var(--accent);
     padding: 1px 6px; border-radius: var(--r-s); font-size: calc(11.5px * var(--text-scale));
   }
 }
@@ -8610,3 +8596,106 @@ html[data-pane] .sheet:has(.form-cols) .sh-header { background: var(--bg); }
    rămâne (eticheta e și în `aria-label`), ca titlul să nu scadă la nimic. */
 :where(html[data-narrow][data-text-large]) .trash-restore { padding: 7px 10px; }
 :where(html[data-narrow][data-text-large]) .trash-restore-label { display: none; }
+
+/* ═══ „LINIȘTE" — LISTELE (28 dec. 2026) ═════════════════════════════════
+   Macheta: design/elegant. Fundal gri cald, iar culoarea apare doar unde spune
+   ceva: al cui e rândul (inelul) și în ce proiect ești (banda din antet).
+   Din `--pc` (culoarea aleasă de om) se deduc inelul și banda, ca orice
+   culoare să se citească pe ambele teme. */
+.ck, .day-line i {
+  --ring: color-mix(in oklab, var(--pc, var(--txt-faint)) 75%, #fff);
+}
+[data-theme='light'] :is(.ck, .day-line i) { --ring: color-mix(in oklab, var(--pc, var(--txt-faint)) 82%, #1D1E22); }
+.ck { width: 18px; height: 18px; box-shadow: inset 0 0 0 2px var(--ring); }
+.ck.on { background: var(--ring); color: var(--bg); box-shadow: none; }
+.list-check:hover .ck:not(.on) { background: color-mix(in srgb, var(--ring) 16%, transparent); }
+/* Așteaptă altă sarcină: inel punctat, fără culoare — nu e rândul lui. */
+.list-row.waits .ck:not(.on) { box-shadow: none; border: 2px dashed var(--txt-faint); }
+.list-row.waits .list-title { color: var(--txt-dim); }
+.list-row.blocked { opacity: 1; }
+.t-urgent { color: var(--urgent); }
+.t-urgent svg { fill: currentColor; }
+
+/* rânduri fără linii între ele: aerul și alinierea le despart */
+.list-row::after { display: none; }
+.list-row { border-radius: var(--r-s); gap: 14px; }
+.list-row:hover { background: color-mix(in srgb, var(--txt) 4%, transparent); }
+.list-row.docked:not(.selected) { background: var(--sel); }
+.list-group-head { gap: 7px; color: var(--txt-dim); }
+.list-group-label { flex: 0 0 auto; color: var(--txt); font-weight: 640; }
+.list-group-count { margin-left: 0; opacity: 1; color: var(--txt-faint); }
+.smart-list .list-group-ico { display: none; }
+.smart-list { max-width: 920px; }
+.t-when { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; flex: none; }
+.t-time { font-family: var(--display); font-weight: 600; }
+.row-wait { display: inline-flex; gap: 4px; min-width: 0; max-width: 210px; color: var(--txt-faint); font-size: calc(13px * var(--text-scale)); }
+.row-wait-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* antetul: un rând; pe proiect, banda în culoarea lui */
+header { position: relative; }
+header.band {
+  background: color-mix(in oklab, var(--pc, var(--surface-3)) 38%, #1B1C21);
+}
+[data-theme='light'] header.band { background: color-mix(in oklab, var(--pc, var(--surface-3)) 16%, #fff); }
+header.band :is(.crumb, .header-info-btn, .header-refresh-btn, .header-search-btn, .header-settings-btn, .header-sidebar-btn, .header-drawer-btn, .sync-status) { color: var(--txt); }
+.day-line { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; display: flex; background: var(--line); order: 99; }
+.day-line i { height: 100%; background: var(--ring); }
+.header-new-btn { align-items: center; gap: 5px; height: 34px; padding: 0 14px 0 10px; background: var(--accent); color: var(--on-accent); font-weight: 620; }
+.header-new-btn:hover { background: var(--accent-2); }
+
+/* laptop */
+:where(html:not([data-narrow])) header { min-height: 56px; padding: 8px 20px 8px 24px; row-gap: 0; flex-wrap: nowrap; }
+:where(html:not([data-narrow])) header .logo.star { display: none; }
+:where(html:not([data-narrow])) header .htxt { display: flex; align-items: baseline; gap: 14px; }
+:where(html:not([data-narrow])) header .hd-title { flex: 0 0 auto; max-width: 70%; }
+:where(html:not([data-narrow])) header:has(.logo.star) .htxt .crumb,
+:where(html:not([data-narrow])) header .htxt .crumb { padding-left: 0; margin: 0; min-width: 0; font-size: calc(14px * var(--text-scale)); font-weight: 400; color: var(--txt-dim); }
+:where(html:not([data-narrow])) .htxt h1 { font-size: calc(20px * var(--text-scale)); font-weight: 680; letter-spacing: -0.02em; }
+:where(html:not([data-narrow])) .hcount { font-size: calc(14px * var(--text-scale)); font-weight: 450; }
+:where(html:not([data-narrow])) header .header-new-btn { display: inline-flex; margin-left: 8px; }
+:where(html:not([data-narrow])) .sidebar { background: var(--side); }
+:where(html:not([data-narrow])) .sidebar-nav-item { min-height: 34px; font-weight: 490; }
+:where(html:not([data-narrow])) :is(.sidebar-nav-item.on, .sidebar-proj-item.on) { background: var(--sel); }
+:where(html:not([data-narrow])) .sidebar-search { background: color-mix(in srgb, var(--txt) 6%, transparent); box-shadow: none; }
+:where(html:not([data-narrow])) .view { padding-top: 12px; }
+:where(html:not([data-narrow])) .smart-list { padding: 16px 14px 14px; }
+:where(html:not([data-narrow])) .smart-list .list-group-head { padding: 12px 10px 4px; min-height: 36px; }
+:where(html:not([data-narrow])) .list-title { font-size: calc(15px * var(--text-scale)); font-weight: 460; color: var(--txt); }
+:where(html:not([data-narrow])) .list-row.docked .list-title { font-weight: 600; }
+:where(html:not([data-narrow])) .list-row { min-height: 40px; padding: 6px 10px; }
+:where(html:not([data-narrow])) :is(.t-time, .t-proj) { font-size: calc(13px * var(--text-scale)); font-weight: 600; }
+/* Coloane: proiectul și ora stau pe aceeași verticală pe toate rândurile. */
+:where(html:not([data-narrow])) .task-row .t-proj { width: 160px; max-width: none; font-weight: 440; }
+:where(html:not([data-narrow])) .task-row .t-when { min-width: 74px; }
+/* Culoarea proiectului e pe inel; semnul de lângă nume ar repeta-o. */
+.task-row .t-proj > :not(.t-proj-name) { display: none; }
+
+/* telefon: titlul întreg, pe două rânduri dacă trebuie; numele proiectului îl spune inelul */
+:where(html[data-narrow]) header { min-height: 52px; padding: 6px 12px 6px 14px; flex-wrap: nowrap; }
+:where(html[data-narrow]) .header-drawer-btn { margin-right: 0; }
+:where(html[data-narrow]) .htxt { order: 0; flex: 1 1 auto; padding: 0; display: flex; align-items: baseline; gap: 8px; }
+:where(html[data-narrow]) header .logo, :where(html[data-narrow]) .htxt .crumb { display: none; }
+:where(html[data-narrow]) .htxt h1 { font-size: calc(20px * var(--text-scale)); font-weight: 680; }
+:where(html[data-narrow]) .hcount { font-size: calc(14px * var(--text-scale)); font-weight: 450; }
+:where(html[data-narrow]) .task-row .t-proj { display: none; }
+:where(html[data-narrow]) .list-row { min-height: 46px; padding: 11px 10px; align-items: flex-start; }
+:where(html[data-narrow]) .list-row .list-title {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal;
+  font-size: calc(15.5px * var(--text-scale)); line-height: 1.42; font-weight: 460;
+}
+:where(html[data-narrow]) .list-row :is(.t-tail, .row-tail, .list-check) { min-height: calc(22px * var(--text-scale)); }
+:where(html[data-narrow]) .list-row .ck { width: 20px; height: 20px; }
+:where(html[data-narrow]) .row-wait { display: none; }
+:where(html[data-narrow]) .tabbar { background: var(--side); }
+:where(html[data-narrow]) .tabbar button.on { color: var(--txt); }
+.group-act { background: none; padding-inline: 0; }
+.group-act svg { display: none; }
+:where(html:not([data-narrow])) .sidebar-search { flex: none; }
+:where(html:not([data-narrow])) .sidebar-theme-btn { background: none; width: 32px; height: 34px; }
+:where(html:not([data-narrow])) .sidebar-footer-row { gap: 2px; }
+:where(html:not([data-narrow])) .sidebar-new-btn { white-space: nowrap; padding: 0 8px; }
+:where(html:not([data-narrow])) .sidebar-me-who { white-space: nowrap; }
+:where(html[data-narrow]) .fab { width: 52px; height: 52px; }
+/* `.split` taie ce iese din el: pastilele de sprint au nevoie de aer deasupra. */
+:where(html[data-wide]) .view > .split > :first-child { padding-top: 4px; }
+:where(html[data-narrow]) .list-row > .theme-dot { margin-top: calc(8px * var(--text-scale)); }

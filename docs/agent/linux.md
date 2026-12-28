@@ -35,7 +35,7 @@ Ctrl+Shift+A și mementouri cu aplicația în fundal. Spec/plan:
   calculează la fiecare randare, nu la montare: proiectele sosesc după bară.
 - **Bara arată ca foaia rapidă** (varianta A din `design/quick-bar/index.html`,
   2026-10-26, capturile `real-*.png` lângă): inelul `.ck` în culoarea
-  proiectului (chihlimbar cu urgent), titlul de 17px, dedesubt rândul
+  proiectului (urgentul se vede pe butonul ⚡, nu pe inel), titlul de 17px, dedesubt rândul
   `[Dată] [proiect] (inițiale) ··· indiciu [⚡] (↑)` — `.qs-bar` cu ramura
   `rich` din `QuickAdd`. **Fără agrafă** (decizia omului) și fără selectul de
   persoană: `@nume` în text, inițialele numai citite. Data = jetonul (gol:

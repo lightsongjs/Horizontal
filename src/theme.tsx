@@ -48,7 +48,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.setAttribute('data-theme', theme)
     localStorage.setItem('horizontal-theme', theme)
     const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#141517' : '#FFFFFF')
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#1B1C21' : '#FFFFFF')
   }, [theme])
 
   useLayoutEffect(() => {

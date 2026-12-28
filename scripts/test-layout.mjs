@@ -206,7 +206,7 @@ const waveBand = () => `
 </div>`
 const tabsRow = (tools) => `
 <div class="tabs">
-  <button class="tab on">List</button><button class="tab">Cards</button><button class="tab">Hartă</button><button class="tab">Teme</button>
+  <button class="tab on">Listă</button><button class="tab">Cards</button><button class="tab">Hartă</button><button class="tab">Teme</button>
   <span class="tabs-tools">${tools}</span>
 </div>`
 const SOLO_TOOLS = `<span class="wb-tools"><button class="wb-pill wb-scratch"><svg width="16" height="16"></svg><span class="n">13</span></button><span class="wb-more-wrap"><button class="wb-more"><svg width="18" height="18"></svg></button></span></span>`
@@ -876,7 +876,7 @@ const selection = () => `
   <div class="list-group">
     <div class="list-group-head">
       <span class="list-group-num">12</span><span class="list-group-label">Restanțe</span>
-      <button class="group-act">Mută restanțele pe azi</button>
+      <button class="group-act">Mută pe azi</button>
     </div>
     <div class="swipe show-right" id="sr">
       <div class="swipe-strip swipe-right">
@@ -979,7 +979,7 @@ for (const width of PHONE_WIDTHS) {
   check(`banda din stânga încape în ${REVEAL_LEFT}px @${width}px`, m.leftFits, m.leftFits ? 'Mâine în zona dezvăluită' : 'sub rând')
   check(`butoanele benzii rotunde @${width}px`, m.round && m.btnSize >= 40, `${m.btnSize}px, rotunde=${m.round}`)
   check(`butoanele benzii au fundal, fără chenar @${width}px`, m.invisible === 0 && m.noBorder, `fără fundal: ${m.invisible}, fără chenar: ${m.noBorder}`)
-  check(`„Mută restanțele pe azi" încape @${width}px`, m.groupOverflow <= 0 && !m.actClipped, `overflow=${m.groupOverflow}px, tăiat=${m.actClipped}`)
+  check(`„Mută pe azi" încape @${width}px`, m.groupOverflow <= 0 && !m.actClipped, `overflow=${m.groupOverflow}px, tăiat=${m.actClipped}`)
 }
 
 /**
@@ -1284,7 +1284,6 @@ for (const width of PHONE_WIDTHS) {
       dayClipped: day.scrollWidth > day.clientWidth + 1,
       markW: Math.round(mark.getBoundingClientRect().width),
       markColor: getComputedStyle(mark).color,
-      headIco: Math.round(r('.list-group-ico.pin').width),
       pinW: Math.round(pin.getBoundingClientRect().width),
       pinH: Math.round(pin.getBoundingClientRect().height),
       pinBg: cs.backgroundColor,
@@ -1304,7 +1303,7 @@ for (const width of PHONE_WIDTHS) {
     `${m.grip.w}×${m.grip.h}px, în rând=${m.grip.inRow}, dreapta ${Math.round(m.grip.right)}/${width}`)
   check(`rândul fixat nu iese din listă @${width}px`, m.rowOverflow <= 0 && m.docOverflow <= 0, `${m.rowOverflow}px, pagina +${m.docOverflow}px`)
   check(`titlul rândului fixat mai are loc @${width}px`, m.titleW > 80, `${m.titleW}px`)
-  check(`semnul de fixare se vede, în accent @${width}px`, m.markW >= 13 && m.markColor !== 'rgba(0, 0, 0, 0)' && m.headIco >= 15, `${m.markW}px, ${m.markColor}, cap ${m.headIco}px`)
+  check(`semnul de fixare se vede, în accent @${width}px`, m.markW >= 13 && m.markColor !== 'rgba(0, 0, 0, 0)', `${m.markW}px, ${m.markColor}`)
   check(`ziua din coadă („Mâine 10:00") netăiată @${width}px`, !m.dayClipped, `tăiat=${m.dayClipped}`)
   check(`butonul de fixare din foaie: 28px, cu fundal, pe rândul ID-ului @${width}px`,
     m.pinW === 28 && m.pinH === 28 && m.pinBg !== 'rgba(0, 0, 0, 0)' && m.pinInside && m.sameRow,

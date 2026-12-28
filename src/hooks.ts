@@ -1,3 +1,4 @@
+import { startLayers } from './lib/startGroups'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type React from 'react'
 import { useHorizontal } from './store'
@@ -171,7 +172,7 @@ export function useOrderedLayers(hideDone: boolean): OrderedLayer[] {
   const { layers, byId, blockedByObstacle, hiddenIds } = useHorizontal()
   const blockedIds = useMemo(() => new Set(Object.keys(blockedByObstacle)), [blockedByObstacle])
   return useMemo(() => {
-    const ordered = buildOrderedLayers(layers, byId, hideDone, blockedIds)
+    const ordered = buildOrderedLayers(startLayers(layers, byId), byId, hideDone, blockedIds)
     // Ștergerea amânată (`dd`, cu „Anulează"): rândul dispare acum și din proiect,
     // nu doar din listele inteligente — ca în „Azi".
     if (hiddenIds.size === 0) return ordered

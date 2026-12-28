@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { useHorizontal } from '../store'
 import { useCanWrite } from '../hooks'
-import { DueChip } from './DueChip'
+import { DueChip, UrgentMark } from './DueChip'
 import { TaskProgress, hasTasks } from './TaskProgress'
 import { ObstacleChip } from './ObstacleChip'
 import { TitleText, openTitleLink } from './TitleText'
@@ -91,6 +91,7 @@ export const TicketCard = memo(function TicketCard({ id, contextWave, selectMode
         {/* Cine ține tichetul, la capătul rândului de meta: o literă când
             nimeni nu se ciocnește, două-trei când da (vezi `shortLabels`).
             Numele întreg stă în `title` — pastila e un semn, nu o etichetă. */}
+        {it.urgent && !it.done && <UrgentMark />}
         {holder && (
           <span className="tk-who" title={holder.name}>{assigneeShort[holder.id] ?? '?'}</span>
         )}

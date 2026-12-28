@@ -6,6 +6,7 @@ import { useTheme } from '../theme'
 import { useVimOptional } from '../vim'
 import { useTaskActions } from './TaskActions'
 import { Icon } from './Icon'
+import { UrgentMark } from './DueChip'
 import { displayIssueId } from '../lib/issueId'
 import {
   depWarning, edgeWave, gridColumns, gridGroups, openCounts, stepWave, waveTitle, type GridGroup,
@@ -145,6 +146,7 @@ export function WaveGrid({ filter, hideDone, collapsed, onToggleGroup }: {
                         </span>
                       )}
                       </span>
+                      {it.urgent && !it.done && <UrgentMark />}
                       <span className="list-id">{displayIssueId(id)}</span>
                     </div>
                     {cols.map((w) => {

@@ -16,13 +16,21 @@ stiluri). Abaterile asumate față de machetă, cu poze: `design/redesign/abater
    cifrele (ore, ID-uri) rămân pe Geist Mono (`--mono`) — recomandarea
    designerului. Etichetele NU mai sunt mono cu majuscule: Inter 12px/650.
    Fără italice (doar `*text*` scris de om în descriere).
-2. **Culoarea proiectului pe bifă.** Bifa e un inel `.ck` în `--pc` (accentul
-   proiectului, pus inline de rând / de tablă), plin când e gata; urgentul e
-   inelul chihlimbar (`.ck.urg`, `--urgent`), nu o iconiță. Același control în
-   listă, pe carduri, în foaia de tichet și în formular.
-3. **Rânduri plate.** Listele sunt rânduri pe `--bg` despărțite de o linie de
-   păr (`::after`, pornește de sub titlu), nu carduri cu umbră. Ora / ziua
-   ratată („11 oct") și proiectul stau în coada rândului.
+2. **Culoarea proiectului pe bifă, și numai ea.** Bifa e un inel `.ck` colorat
+   din `--ring`, dedus din `--pc` (accentul proiectului, pus inline de rând / de
+   tablă) ca să se citească pe ambele teme; plin când e gata. **Urgentul e
+   fulgerul de lângă oră** (`UrgentMark`, `--urgent`), nu inelul (decizia
+   omului, 28 dec. 2026: pe un proiect portocaliu nu se știa care din două e).
+   Inel **punctat** = așteaptă altă sarcină din sprint. Pe proiect, antetul
+   (`header.band`) e în culoarea lui.
+3. **Rânduri fără linii** (28 dec. 2026, macheta `design/elegant`): 40px pe
+   laptop, minimum 46px pe telefon (34px s-a simțit înghesuit), despărțite prin
+   aer. În liste, pe laptop, proiectul și ora stau pe coloane fixe; pe telefon
+   titlul merge pe două rânduri, iar numele proiectului lipsește (îl spune
+   inelul). Clopoțelul stă ÎNAINTEA orei, ca cifrele să fie aliniate.
+   Grupurile unui proiect sunt „Poți începe acum / Urmează / Mai târziu /
+   Terminate” (`lib/startGroups.ts`), nu „Layer N”. Ele numără doar ce e încă de
+   făcut: layerul motorului numără și dependențele bifate.
 4. **Fără chenare decorative.** Salt de fundal (`--surface-2/3`) sau umbră
    (`--amb`), niciodată amândouă cu chenar. Câmpurile de input își păstrează
    delimitarea; panoul lateral e o coloană lipită de listă cu o linie de păr.
@@ -30,9 +38,9 @@ stiluri). Abaterile asumate față de machetă, cu poze: `design/redesign/abater
    „Azi", plin) și culorile de stare. **Iconițe, nu emoji** — `Icon.tsx`,
    vocabular pe ROL (`today` = steaua).
 6. **Urgentul e chihlimbar, nu roșu** (decizia omului, 2026-10-16):
-   `--urgent` / `--urgent-soft`, definite per temă (luminos `#D05A00` pe
-   `#FFF0E3`, întunecat `#FF9548` pe 15%), ≥3:1 pe fundal și pe varianta pală.
-   Pornit = fundal pal + culoare (inelul, jetonul din formular, ⚡ din foi),
+   `--urgent` / `--urgent-soft`, definite per temă (luminos `#B34A00` pe
+   `#FFF0E3`, întunecat `#FFA05C` pe 15%), ≥3:1 pe fundal și pe varianta pală.
+   Pornit = fundal pal + culoare (jetonul din formular, ⚡ din rânduri și foi),
    fără linia de 2px. **Roșul (`--blocked`) rămâne numai pentru restanță
    („ieri", Restanțe) și ștergere** — două sensuri pe aceeași culoare făceau
    o sarcină urgentă să arate întârziată. Distinct și de `--star` (galben).
@@ -46,7 +54,7 @@ a patra valoare.**
 ### Layere și culori de temă
 
 Rampa de layere e **secvențială** (albastru → verde), definită per temă în
-`:root` ca `--layer-0..4`, fiindcă o culoare care se citește pe `#141517` nu se
+`:root` ca `--layer-0..4`, fiindcă o culoare care se citește pe `#1B1C21` nu se
 citește pe `#FFFFFF`. `src/lib/layerColors.ts` întoarce `var(--layer-N)`, nu
 hex. Culoarea layerului trăiește în coloana verticală a grupului, în numărul
 layerului și în jetonul de dependență — **nu** pe conturul fiecărui card.

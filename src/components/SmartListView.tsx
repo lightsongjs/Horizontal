@@ -175,7 +175,7 @@ export function SmartListView({ kind, onOpenTask, focusSignal = 0, captureDueAt 
               onOpen={onOpenTask}
               late
               action={{
-                label: 'Mută restanțele pe azi',
+                label: 'Mută pe azi',
                 onClick: () => void ta.run({ kind: 'date', preset: { kind: 'today' } }, overdueRows.map((i) => i.id)),
               }}
             />

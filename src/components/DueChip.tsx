@@ -49,6 +49,19 @@ export function Recur({ rrule }: { rrule: string | null }) {
   )
 }
 
+/**
+ * Urgentul: fulgerul de lângă oră (decizia omului, 28 dec. 2026). Până atunci
+ * era inelul chihlimbar — dar inelul e al proiectului, iar pe un proiect
+ * portocaliu nu se mai știa care din două e.
+ */
+export function UrgentMark() {
+  return (
+    <span className="t-urgent" role="img" aria-label="Urgent" title="Urgent">
+      <Icon name="urgent" size={14} />
+    </span>
+  )
+}
+
 const REMINDER_LABEL: Record<string, string> = {
   due: 'memento la scadență',
   m30: 'memento 30 min înainte',

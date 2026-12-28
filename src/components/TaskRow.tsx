@@ -9,7 +9,7 @@ import {
   type Axis, type Rest,
 } from '../lib/swipe'
 import type { Issue, Project } from '../lib/types'
-import { Bell, Recur } from './DueChip'
+import { Bell, Recur, UrgentMark } from './DueChip'
 import { TaskProgress } from './TaskProgress'
 import { TitleText, openTitleLink } from './TitleText'
 import { Icon } from './Icon'
@@ -137,9 +137,10 @@ const TaskRowView = memo(function TaskRowView({ issue, onOpen, late = false, doc
         : otherDay
           ? <span className="t-time t-day">{dueChipDay(issue.dueAt!, new Date())}{timed && <span className="t-day-h"> {toTimeInput(issue.dueAt!)}</span>}</span>
           : timed && <span className="t-time">{toTimeInput(issue.dueAt!)}</span>}
-      {issue.remindAt && <Bell />}
     </>
   )
+  // Înaintea orei, ca cifrele să cadă pe aceeași verticală cu sau fără memento.
+  const bell = issue.remindAt && <Bell />
   // O serie care încă sună arată următorul ping; restanța și bifata — capătul, ca oricare.
   const series = !late && !issue.done && isPingSeries(issue)
 
@@ -151,7 +152,7 @@ const TaskRowView = memo(function TaskRowView({ issue, onOpen, late = false, doc
         aria-checked={selecting ? selected : issue.done}
         aria-label={selecting ? (selected ? 'Deselectează' : 'Selectează') : issue.done ? 'Marchează nefăcut' : 'Marchează gata'}
         // Culoarea proiectului e pe bifă („Senin"): se vede al cui e rândul
-        // fără să citești coada. Urgentul e inelul chihlimbar, nu o iconiță în plus.
+        // fără să citești coada. Urgentul e fulgerul de lângă oră.
         style={project?.accent ? ({ ['--pc' as string]: project.accent }) : undefined}
         onClick={(e) => {
           e.stopPropagation()
@@ -179,11 +180,6 @@ const TaskRowView = memo(function TaskRowView({ issue, onOpen, late = false, doc
           ? <RowPin pinned={pinned} onToggle={() => void ta.run({ kind: 'pin', value: !pinned }, [issue.id])} />
           : pinned && !day && <PinMark />}
         <TaskProgress desc={issue.desc} />
-        {/* O restanță își spune ziua ratată; altfel ora, dacă are una. Fără
-            oră nu se scrie nimic — absența e cazul obișnuit. */}
-        {series
-          ? <SeriesDue issue={issue} otherDay={otherDay}>{due}</SeriesDue>
-          : due}
         <Recur rrule={issue.rrule} />
         {project && (
           <span className="t-proj" title={project.name}>
@@ -191,6 +187,15 @@ const TaskRowView = memo(function TaskRowView({ issue, onOpen, late = false, doc
             <span className="t-proj-name">{project.name}</span>
           </span>
         )}
+        {/* O restanță își spune ziua ratată; altfel ora, dacă are una. Fără
+            oră nu se scrie nimic, dar coloana își ține locul pe laptop. */}
+        <span className="t-when">
+          {!series && bell}
+          {issue.urgent && !issue.done && <UrgentMark />}
+          {series
+            ? <SeriesDue issue={issue} otherDay={otherDay}>{bell}{due}</SeriesDue>
+            : due}
+        </span>
       </span>
     </>
   )
