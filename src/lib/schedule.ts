@@ -448,3 +448,12 @@ export function fromTimeText(text: string): string | null {
   if (h > 23 || min > 59) return null
   return `${pad(h)}:${pad(min)}`
 }
+
+/**
+ * Ordinea rândurilor unei zile, dintr-o listă deja în ordinea `compareDue`:
+ * urgentele sus, apoi cele cu oră, la coadă cele FĂRĂ oră.
+ */
+export function orderDay(issues: Issue[]): Issue[] {
+  const rest = issues.filter((i) => !i.urgent)
+  return [...issues.filter((i) => i.urgent), ...rest.filter((i) => hasTime(i)), ...rest.filter((i) => !hasTime(i))]
+}

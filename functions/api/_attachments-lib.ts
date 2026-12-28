@@ -1,3 +1,4 @@
+import { dbFetch as fetch } from './_db'
 // functions/api/_attachments-lib.ts
 // Fișierele unui tichet pe API: citirea (cu URL-uri semnate) și regulile pure ale
 // urcării. Bucketul, calea și numele vin din aplicație (`src/lib/attachmentPath.ts`),

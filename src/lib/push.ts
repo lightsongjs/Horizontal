@@ -15,8 +15,8 @@ export type PushState =
   | 'off'
   | 'on'
 
-/** Cheia publică VAPID. Fără ea, abonarea nu are cu ce semna. */
-const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined
+/** Cheia publică VAPID (nu e secretă). Perechea ei privată e secret al serverului; se schimbă doar împreună. */
+const VAPID_PUBLIC_KEY = 'BAgEQ2KsJsVtaTwX7o6FNZgcNi_mPCkYo8opQq8YOG0KxY-Aw0YFgSlhiFW9UYKHORMgufEABoYeFHI98voSaUM'
 
 /**
  * Pe iOS, Web Push există DOAR pentru un PWA adăugat pe ecranul de start
@@ -53,14 +53,31 @@ function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
   return out
 }
 
+/**
+ * Abonamentul dispozitivului, dacă e semnat cu cheia de ACUM. Unul cu altă cheie
+ * (de pe Supabase, dinainte de mutare) se anulează: serverul nou nu poate trimite
+ * prin el, iar cel vechi ar suna în continuare.
+ */
+async function currentSubscription(reg: ServiceWorkerRegistration): Promise<PushSubscription | null> {
+  const sub = await reg.pushManager.getSubscription()
+  if (!sub) return null
+  const key = sub.options?.applicationServerKey
+  if (!key) return sub
+  const want = urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+  const have = new Uint8Array(key)
+  if (have.length === want.length && have.every((b, i) => b === want[i])) return sub
+  await sub.unsubscribe()
+  return null
+}
+
 export async function readPushState(): Promise<PushState> {
-  if (!supported() || !VAPID_PUBLIC_KEY) return 'unsupported'
+  if (!supported()) return 'unsupported'
   if (!supabase) return 'no-account'
   const { data } = await supabase.auth.getSession()
   if (!data.session) return 'no-account'
   if (Notification.permission === 'denied') return 'denied'
   const reg = await navigator.serviceWorker.ready
-  const sub = await reg.pushManager.getSubscription()
+  const sub = await currentSubscription(reg)
   return sub ? 'on' : 'off'
 }
 
@@ -73,7 +90,7 @@ export async function readPushState(): Promise<PushState> {
  * pornire" în acest fișier.
  */
 export async function enablePush(): Promise<PushState> {
-  if (!supported() || !VAPID_PUBLIC_KEY) return 'unsupported'
+  if (!supported()) return 'unsupported'
   if (!supabase) return 'no-account'
   const { data: sessionData } = await supabase.auth.getSession()
   const userId = sessionData.session?.user.id
@@ -86,7 +103,7 @@ export async function enablePush(): Promise<PushState> {
   // Un abonament existent se refolosește: `subscribe` cu aceeași cheie l-ar
   // întoarce pe el oricum, dar cu o cheie schimbată ar arunca — iar atunci
   // vrem să pornim de la zero, nu să eșuăm.
-  let sub = await reg.pushManager.getSubscription()
+  let sub = await currentSubscription(reg)
   if (!sub) {
     sub = await reg.pushManager.subscribe({
       // Obligatoriu `true`: promitem că fiecare push produce o notificare

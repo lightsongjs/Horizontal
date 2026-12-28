@@ -8,16 +8,13 @@ import { TaskRow } from './TaskRow'
 import { PinnedRows } from './PinnedRows'
 import { useRowPinKey } from './RowPin'
 import { unpinned } from '../lib/pinned'
-import { addDays, startOfLocalDay, toShortDate, WEEK_FIRST_OFFSET } from '../lib/schedule'
+import { addDays, orderDay, startOfLocalDay, toShortDate, WEEK_FIRST_OFFSET } from '../lib/schedule'
 import type { Issue } from '../lib/types'
 import { Icon, type IconName } from './Icon'
 import { SplitView } from './SplitView'
 import { useMinuteTick, useNarrow } from '../hooks'
 import { isPingSeries } from '../lib/pingSeries'
 import { useTaskActions } from './TaskActions'
-import { useCalendar } from '../calendar'
-import { eventsOn, mergeDay, type DayEvents } from '../lib/calendarEvents'
-import { EventBand, EventRow } from './EventRow'
 
 /**
  * „Mâine" nu mai e o listă (2026-10-14): „7 zile" începe de mâine, deci o
@@ -58,16 +55,10 @@ interface GroupProps {
   empty?: string
   /** Un buton în capul grupului (restanțele: „Mută pe azi"). */
   action?: { label: string; onClick(): void }
-  /**
-   * Evenimentele din Google Calendar ale zilei: banda de toată ziua sub cap,
-   * cele cu oră amestecate printre sarcini (`mergeDay`). NU intră în număr —
-   * numărul e „ce ai de făcut", iar o ședință nu se bifează.
-   */
-  events?: DayEvents
   /** Iconița din fața etichetei (restanțe: ceas, azi: stea). */
   icon?: IconName
   /**
-   * Grupul „Fixate": ordinea vine gata (`comparePinned`, nu `mergeDay`, care
+   * Grupul „Fixate": ordinea vine gata (`comparePinned`, nu `orderDay`, care
    * ar reordona după urgent și oră), iar fiecare rând își spune singur ziua
    * și dacă e restant — rândurile vin din zile diferite. Ordinea se trage de
    * mână (`PinnedRows`).
@@ -75,11 +66,10 @@ interface GroupProps {
   pinned?: boolean
 }
 
-function Group({ label, date, issues, color, onOpen, late, empty, action, events, icon, pinned }: GroupProps) {
+function Group({ label, date, issues, color, onOpen, late, empty, action, icon, pinned }: GroupProps) {
   const ta = useTaskActions()
   const { dockedIssueId } = useUI()
-  const hasEvents = !!events && (events.band.length > 0 || events.timed.length > 0)
-  if (issues.length === 0 && !empty && !hasEvents) return null
+  if (issues.length === 0 && !empty) return null
   // În selecție, capul grupului alege tot grupul (sau îl scoate, dacă era ales tot).
   const selecting = ta.narrow && ta.selectMode && issues.length > 0
   return (
@@ -97,12 +87,9 @@ function Group({ label, date, issues, color, onOpen, late, empty, action, events
           <button type="button" className="group-act" onClick={action.onClick}><Icon name="forward" size={13} />{action.label}</button>
         )}
       </div>
-      {events && <EventBand items={events.band} />}
-      {pinned ? <PinnedRows issues={issues} onOpen={onOpen} dockedIssueId={dockedIssueId} /> : issues.length > 0 || (events && events.timed.length > 0)
-        ? mergeDay(issues, events?.timed ?? []).map((r) => r.kind === 'issue'
-          ? <TaskRow key={r.issue.id} issue={r.issue} onOpen={onOpen} late={late} docked={r.issue.id === dockedIssueId} />
-          : <EventRow key={r.occ.key} occ={r.occ} />)
-        : !hasEvents && <p className="day-empty">{empty}</p>}
+      {pinned ? <PinnedRows issues={issues} onOpen={onOpen} dockedIssueId={dockedIssueId} /> : issues.length > 0
+        ? orderDay(issues).map((i) => <TaskRow key={i.id} issue={i} onOpen={onOpen} late={late} docked={i.id === dockedIssueId} />)
+        : <p className="day-empty">{empty}</p>}
     </div>
   )
 }
@@ -129,19 +116,14 @@ export function SmartListView({ kind, onOpenTask, focusSignal = 0, captureDueAt 
   const { dockedIssueId } = useUI()
   // F pe rândul cu focusul de tastatură (Tab), fără tichet deschis.
   useRowPinKey()
-  const cal = useCalendar()
   const [showDone, setShowDone] = useState(false)
-  // Un ceas pe minut, doar cât sunt evenimente sau serii de mementouri: un
-  // eveniment terminat se estompează, iar o serie trece pe pingul următor, fără
-  // să aștepte o altă randare. Rândurile (`memo`) cu serie își țin singure
-  // ceasul (`TaskRow`); aici e pentru grupuri și evenimente.
-  const hasEvents = cal.events.length > 0
+  // Un ceas pe minut, doar cât sunt serii de mementouri: o serie trece pe pingul
+  // următor fără să aștepte o altă randare. Rândurile (`memo`) cu serie își țin
+  // singure ceasul (`TaskRow`); aici e pentru grupuri.
   const hasSeries = smartLists.today.some(isPingSeries) || smartLists.overdue.some(isPingSeries)
     || smartLists.week.some((d) => d.issues.some(isPingSeries))
-  useMinuteTick(hasEvents || hasSeries)
+  useMinuteTick(hasSeries)
   const now = new Date()
-  const today = startOfLocalDay(now)
-  const eventsFor = (d: Date) => eventsOn(cal.events, cal.calendars, d, now)
 
   const defaultDueAt = smartListDueAt(kind, now)
   // Pe telefon captura e foaia rapidă din FAB. Rândul ar fi un al doilea punct
@@ -205,7 +187,6 @@ export function SmartListView({ kind, onOpenTask, focusSignal = 0, captureDueAt 
               onOpen={onOpenTask}
               // Ziua nu e liberă dacă ce are e fixat sus.
               empty={todayRows.length < smartLists.today.length ? undefined : 'Nimic pe azi. Frumos.'}
-              events={eventsFor(today)}
             />
             {smartLists.doneToday.length > 0 && (
               <>
@@ -241,7 +222,6 @@ export function SmartListView({ kind, onOpenTask, focusSignal = 0, captureDueAt 
               onOpen={onOpenTask}
               // O zi al cărei singur rând e fixat sus nu e „—".
               empty={rows.length < issues.length ? undefined : '—'}
-              events={eventsFor(date)}
             />
           )
         })}

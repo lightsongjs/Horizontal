@@ -25,7 +25,7 @@
  * e o regulă CSS scrisă pe id (`VimStatus`), iar rândurile se citesc din DOM,
  * în ordinea în care sunt desenate — fixatele, restanțele, zilele, layerele —,
  * fiindcă „următorul" e cel de dedesubt de pe ecran, nu din vreo listă de date
- * care ar putea diverge de randare (evenimentele de calendar, „Terminate azi").
+ * care ar putea diverge de randare („Terminate azi").
  *
  * Acțiunile pe rânduri trec prin `TaskActions` (`run`, `remove`): aceleași
  * scrieri, aceeași coadă (`enqueueWrite`), aceeași poză pentru anulare ca bara

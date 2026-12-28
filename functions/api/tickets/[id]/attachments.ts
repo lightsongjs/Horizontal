@@ -1,3 +1,4 @@
+import { dbFetch as fetch } from '../../_db'
 // functions/api/tickets/[id]/attachments.ts
 //
 // GET  /api/tickets/<id>/attachments — fișierele tichetului, cu URL-uri semnate (8 h).

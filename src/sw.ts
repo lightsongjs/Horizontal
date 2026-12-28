@@ -23,7 +23,6 @@ import {
   CHIME_READY_CACHE,
   CHIME_READY_KEY,
   notificationClick,
-  planEventNotification,
   planNotification,
   type ActionRequest,
   type ReminderPayload,
@@ -53,7 +52,7 @@ precacheAndRoute(self.__WB_MANIFEST)
 // offline dădea pagina de eroare a browserului deși aplicația era toată pe disc.
 // `/api/` rămâne pe rețea — e `functions/api`, nu aplicația; la fel căile cu
 // extensie (`/sw.js`, `/manifest.webmanifest`), care nu sunt pagini.
-registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html'), { denylist: [/^\/api\//, /\/[^/?]+\.[a-z0-9]+$/i] }))
+registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html'), { denylist: [/^\/(api|rest|auth|storage|functions)\//, /\/[^/?]+\.[a-z0-9]+$/i] }))
 cleanupOutdatedCaches()
 clientsClaim()
 
@@ -85,9 +84,7 @@ self.addEventListener('push', (event) => {
     return
   }
 
-  // Un eveniment de calendar n-are butoane (nu se bifează); restul — sunetul,
-  // `tag`-ul, deschiderea la atingere — e același drum.
-  const plan = payload.kind === 'event' ? planEventNotification(payload) : planNotification(payload)
+  const plan = planNotification(payload)
   event.waitUntil(show(plan, payload.id))
 })
 

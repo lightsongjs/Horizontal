@@ -1,3 +1,4 @@
+import { dbFetch as fetch } from './_db'
 // functions/api/_tickets-lib.ts
 // Shared Supabase REST helpers for the tickets endpoints.
 
@@ -52,14 +53,17 @@ export async function nextIssueId(
   headers: Record<string, string>
 ): Promise<string | null> {
   const pid = encodeURIComponent(projectId)
-  const [live, trash] = await Promise.all([
+  // `last_number` = podeaua de la mutarea pe Cloudflare: numerele tichetelor închise care n-au fost aduse.
+  const [live, trash, proj] = await Promise.all([
     fetch(`${supabaseUrl}/rest/v1/issues?project_id=eq.${pid}&select=id`, { headers }),
     fetch(`${supabaseUrl}/rest/v1/issues_trash?project_id=eq.${pid}&select=issue_id`, { headers }),
+    fetch(`${supabaseUrl}/rest/v1/projects?id=eq.${pid}&select=last_number`, { headers }),
   ])
-  if (!live.ok || !trash.ok) return null
+  if (!live.ok || !trash.ok || !proj.ok) return null
   const rows = await live.json() as Array<{ id: string }>
   const trashed = await trash.json() as Array<{ issue_id: string }>
-  return nextIdFrom([...rows.map(r => r.id), ...trashed.map(t => t.issue_id)], prefix)
+  const [floor] = await proj.json() as Array<{ last_number?: number }>
+  return nextIdFrom([...rows.map(r => r.id), ...trashed.map(t => t.issue_id), `${prefix}-${floor?.last_number ?? 0}`], prefix)
 }
 
 export interface Assignee {

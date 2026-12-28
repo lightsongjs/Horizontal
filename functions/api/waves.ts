@@ -1,3 +1,4 @@
+import { dbFetch as fetch } from './_db'
 // functions/api/waves.ts
 // GET  /api/waves?project=<id|name> — valurile proiectului: număr, nume, etichetă și
 //      locul (`position`), în ordinea locului — ordinea coloanelor din aplicație.

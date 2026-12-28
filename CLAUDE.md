@@ -74,7 +74,7 @@ Deciziile omului, de-ce-urile și capcanele fiecărei funcționalități stau î
 | Viteza deschiderii unui tichet (măsurători, `planOpen`, preîncărcări) | `docs/agent/viteza-deschidere.md` |
 | Cutia de Linux (Electron), bara de captură, mementouri | `docs/agent/linux.md` |
 | APK-ul (Capacitor + Kotlin), widget-uri, bara, laptopul activ | `docs/agent/android.md` |
-| Google Calendar | `docs/agent/google-calendar.md` |
+| Serverul pe Cloudflare (D1, R2, acces, cron, import) | `docs/agent/cloudflare.md` |
 | CLI-ul `tk`, ticket-kit (legacy) | `docs/agent/cli-tk.md` |
 
 O decizie nouă a omului sau o capcană nouă se scrie în fișierul zonei, nu aici.

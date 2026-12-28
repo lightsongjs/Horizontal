@@ -1,3 +1,4 @@
+import { dbFetch as fetch } from '../_db'
 // functions/api/waves/[number].ts
 // PATCH  /api/waves/<number>?project=<id|name> { name?, label?, archived?, moveTo? } —
 //        redenumește un val, îi schimbă eticheta, îl arhivează / îl scoate din arhivă.

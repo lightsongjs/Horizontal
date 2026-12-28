@@ -1,3 +1,4 @@
+import { dbFetch as fetch } from './_db'
 // functions/api/projects.ts
 // GET  /api/projects — toate proiectele (cheia de serviciu vede tot).
 // POST /api/projects { name, prefix?, type?, accent?, description? } — un proiect

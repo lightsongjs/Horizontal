@@ -1,3 +1,4 @@
+import { dbFetch as fetch } from './_db'
 // functions/api/themes.ts
 // GET  /api/themes?project=<id|name> — temele proiectului: cheia, numele, culoarea,
 //      în ordinea naturală a numelor („Pasul 2” înaintea lui „Pasul 10”), ca în aplicație.

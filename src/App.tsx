@@ -4,7 +4,6 @@ import { useAuth } from './auth'
 import { useCanWrite, useSidebarCollapsed, useWritableProjects, useNarrow, useMediaQuery } from './hooks'
 import { HorizontalProvider, useHorizontal } from './store'
 import { UIProvider, useUI } from './ui'
-import { CalendarProvider } from './calendar'
 import { Login } from './components/Login'
 import { ProjectDetail, type Tab } from './components/ProjectDetail'
 import { SheetHost } from './components/SheetHost'
@@ -1664,7 +1663,6 @@ export function App() {
   return (
     <HorizontalProvider>
       <UIProvider>
-        <CalendarProvider>
           <SyncBridge />
           {/* Un singur executant pe filă: în panoul dublu, gazda (vezi `ServiceWorkerBridge`). */}
           {!isPane() && <NativeBridge />}
@@ -1674,7 +1672,6 @@ export function App() {
               {hosting ? <SplitHost initial={hosting.state} boot={hosting.boot} /> : <Shell onSplit={(st) => setHosting({ state: st, boot: false })} />}
             </VimProvider>
           </TaskActionsProvider>
-        </CalendarProvider>
       </UIProvider>
     </HorizontalProvider>
   )

@@ -1,3 +1,4 @@
+import { dbFetch as fetch } from './_db'
 // functions/api/assignees.ts
 // GET /api/assignees — oamenii cărora li se poate da un tichet.
 // `assignees` e o tabelă globală, fără project_id: `issues.assignee_id` și

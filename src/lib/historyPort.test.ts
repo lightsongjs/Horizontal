@@ -90,10 +90,9 @@ describe('createMemoryPort', () => {
 
 describe('istoricul trece numai prin port', () => {
   // Un `window.history` direct într-un panou ar ajunge în istoricul comun al
-  // filei (iframe) — exact ce portul există să împiedice. `calendar.tsx`
-  // curăță URL-ul REAL al documentului de sus la întoarcerea din OAuth, iar
+  // filei (iframe) — exact ce portul există să împiedice.
   // `main.tsx` ramifică bara de captură după calea reală, înainte de orice port.
-  const ALLOWED = new Set(['./historyPort.ts', '../calendar.tsx', '../main.tsx'])
+  const ALLOWED = new Set(['./historyPort.ts', '../main.tsx'])
   it('niciun fișier din src nu atinge window.history / popstate direct', () => {
     const files = {
       ...import.meta.glob('../**/*.tsx', { query: '?raw', import: 'default', eager: true }),

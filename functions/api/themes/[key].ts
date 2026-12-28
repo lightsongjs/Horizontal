@@ -1,3 +1,4 @@
+import { dbFetch as fetch } from '../_db'
 // functions/api/themes/[key].ts
 // PATCH /api/themes/<key>?project=<id|name> { name?, color? } — redenumește sau
 // recolorează o temă. Cheia NU se schimbă (tichetele o țin), ca în aplicație.

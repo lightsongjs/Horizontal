@@ -1,3 +1,4 @@
+import { dbFetch as fetch } from '../../_db'
 // functions/api/tickets/[id]/comments.ts
 //
 // GET  /api/tickets/<id>/comments — firul tichetului: comentarii și pase,

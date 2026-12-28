@@ -1,3 +1,4 @@
+import { dbFetch as fetch } from '../_db'
 // functions/api/tickets/[id].ts
 
 interface Env {

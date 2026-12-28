@@ -1,0 +1,13 @@
+// Ceasul: mementouri în fiecare minut, coșul o dată pe zi. Aceeași bază ca aplicația.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "horizontal-cron",
+  "main": "index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "horizontal", "database_id": "7cf57354-ba51-4d82-b51a-39050351b635" }
+  ],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "horizontal-files" }]
+}

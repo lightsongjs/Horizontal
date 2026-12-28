@@ -1,8 +1,14 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 // Exportate ca să le poată da login-ul și cutiei Android (propria ei sesiune).
-export const supabaseUrl: string | undefined = import.meta.env.VITE_SUPABASE_URL
-export const supabaseAnonKey: string | undefined = import.meta.env.VITE_SUPABASE_ANON_KEY
+// Serverul e pe ACELAȘI domeniu cu aplicația (Cloudflare Pages, `server/`) și
+// vorbește protocolul Supabase, deci clientul supabase-js a rămas. Un
+// `VITE_SUPABASE_URL` rămas în mediu e ignorat dinadins: n-are voie să ducă
+// aplicația înapoi la baza veche.
+export const supabaseUrl: string | undefined =
+  import.meta.env.VITE_DATA_SOURCE === 'supabase' && typeof location !== 'undefined' ? location.origin : undefined
+/** Nu e un secret și nu deschide nimic; clientul cere doar să existe. */
+export const supabaseAnonKey: string | undefined = supabaseUrl && 'horizontal'
 
 /**
  * postgrest-js reîncearcă singur orice citire căzută pe rețea, de trei ori, cu
@@ -18,14 +24,23 @@ export function withoutReadRetries(client: SupabaseClient): SupabaseClient {
   return client
 }
 
-/** Null until VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY are set in .env. */
+/** Sesiunile altor servere (Supabase, dinainte de mutare): `pickStoredSession` ar putea-o alege pe cea moartă. */
+function dropForeignSessions(url: string): void {
+  try {
+    const mine = `sb-${new URL(url).hostname.split('.')[0]}-auth-token`
+    for (const k of Object.keys(localStorage)) if (/^sb-.+-auth-token$/.test(k) && k !== mine) localStorage.removeItem(k)
+  } catch { /* fără localStorage nu e nimic de curățat */ }
+}
+if (supabaseUrl) dropForeignSessions(supabaseUrl)
+
+/** Null în modul local (`VITE_DATA_SOURCE` ≠ `supabase`). */
 export const supabase: SupabaseClient | null =
   supabaseUrl && supabaseAnonKey ? withoutReadRetries(createClient(supabaseUrl, supabaseAnonKey)) : null
 
 export function requireSupabase(): SupabaseClient {
   if (!supabase) {
     throw new Error(
-      'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.',
+      'Serverul nu e configurat: VITE_DATA_SOURCE trebuie să fie `supabase`.',
     )
   }
   return supabase
