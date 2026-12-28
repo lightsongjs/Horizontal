@@ -80,8 +80,18 @@ reali). Peste „Normal", `<html data-text-large>` rupe pe două linii rânduril
 care altfel ar tăia cu „…" (`.qs-bar`, `.list-group-head`). Verificare:
 `TEXT_SCALE=1.5 npm run test:layout`.
 
-Tot în rotiță stă, numai pentru admin, **„Utilizatori”** (secțiunea
-„Administrare”; până pe 2026-10-15 era un rând permanent în bara laterală).
+**Așezarea foii (refăcută 2026-11-27, „arată groaznic”)**: grupuri cu titlu
+(`SettingsGroup`, `src/components/SettingsRows.tsx`) și, în dreapta titlului,
+a cui e setarea — „pe acest dispozitiv” sau „în contul tău” (antetul spunea
+„Pe acest dispozitiv” pentru tot, deși calendarul e al contului). Ordinea:
+Aspect (fundal, mărimea textului cu o sarcină-mostră), Telefon (doar APK),
+Tastatură, apoi rândurile cu săgeată (Coș, Utilizatori).
+Un singur comutator pentru orice da/nu: `SwitchRow` = bifa nativă
+`.int-switch` îmbrăcată ca pastilă — nu reveni la perechi Pornit/Oprit.
+CSS-ul stă într-un singur bloc, „ROTIȚA DE SETĂRI”, în `styles.css`.
+
+Tot în rotiță stă, numai pentru admin, **„Utilizatori”** (rând cu săgeată, la
+coadă; până pe 2026-10-15 era un rând permanent în bara laterală).
 Foaia nu navighează singură: se închide și trimite `OPEN_USERS_EVENT`, iar
 Shell-ul deschide ecranul după randare — pe telefon prin `goTop('users')`,
 deci Back duce pe „Azi”, ca de pe orice tab.

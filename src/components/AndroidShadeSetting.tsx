@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ANDROID_API_SHADE, getAndroidBridge } from '../lib/androidBridge'
 import { errorMessage } from '../lib/errorMessage'
+import { SettingsGroup, SwitchRow } from './SettingsRows'
 
 /**
  * Comutatorul notificării fixe din bară (D-185), în rotița de setări — e a
@@ -42,18 +43,16 @@ export function AndroidShadeSetting() {
   }
 
   return (
-    <>
-      <div className="sheet-section-t">Bara de notificări</div>
-      <label className="int-cal">
-        <span className="int-cal-name">Azi în bara de notificări</span>
-        <input type="checkbox" className="int-switch" checked={on} onChange={(e) => void toggle(e.target.checked)} />
-      </label>
-      <p className="int-note">
-        {denied
+    <SettingsGroup title="Telefon" scope="pe acest dispozitiv">
+      <SwitchRow
+        label="Azi în bara de notificări"
+        hint={denied
           ? 'Notificările aplicației sunt oprite, deci nu apare. Le pornești din „Referință” → Aplicația de Android.'
           : 'Câte sarcini ai azi, prima dintre ele și „+” pentru o sarcină nouă — fără sunet, mereu acolo.'}
-      </p>
+        checked={on}
+        onChange={(v) => void toggle(v)}
+      />
       {err && <p className="int-err">{err}</p>}
-    </>
+    </SettingsGroup>
   )
 }

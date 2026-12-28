@@ -845,17 +845,28 @@ CONTROALE = ''.join([
       % (ic('arrow-left', 20), ic('panel-left', 15), ic('panel-left', 15), ic('search', 15),
          ic('settings-2', 15), ic('circle-question-mark', 15), ic('refresh-cw', 15), ic('settings', 16))),
 
-    # Rotița de setări (AppSettings.tsx): fundalul și mărimea textului, cu câte
-    # o treaptă activă — butoanele neapăsate stau pe --surface-2, fără chenar.
+    # Rotița de setări (AppSettings.tsx, refăcută 2026-11-27): grup cu titlu,
+    # rânduri plate, segmente pe --surface-2, comutatorul (`.int-switch`)
+    # oprit și pornit, rândul cu săgeată. Aici se vede dacă pista oprită a
+    # comutatorului rămâne vizibilă pe ambele teme.
     g('Setări (rotița)',
-      '<div class="app-settings" style="width:100%%">'
-      '<div class="sheet-section-t">Fundal</div>'
-      '<div class="seg-row"><button class="seg on">%s Luminos</button><button class="seg">%s Întunecat</button></div>'
-      '<div class="sheet-section-t">Mărimea textului</div>'
-      '<div class="seg-row"><button class="seg">Normal</button><button class="seg on">Mare</button>'
-      '<button class="seg">Foarte mare</button><button class="seg">Maxim</button></div>'
-      '<p class="app-settings-sample">Așa arată textul unei sarcini.</p></div>'
-      % (ic('sun', 15), ic('moon', 15))),
+      '<div class="app-settings" style="width:100%%;max-width:520px">'
+      '<section class="as-group"><div class="as-group-h"><h3>Aspect</h3><span class="as-scope">pe acest dispozitiv</span></div>'
+      '<div class="as-row as-row-ctl"><span class="as-row-text"><span class="as-row-label">Fundal</span></span>'
+      '<div class="seg-row as-seg"><button class="seg on">%s Luminos</button><button class="seg">%s Întunecat</button></div></div>'
+      '<div class="as-row as-row-stack"><span class="as-row-text"><span class="as-row-label">Mărimea textului</span></span>'
+      '<div class="as-scale">'
+      '<button class="seg as-scale-step s0"><span class="as-scale-aa">Aa</span><span class="as-scale-label">Normal</span></button>'
+      '<button class="seg as-scale-step s1 on"><span class="as-scale-aa">Aa</span><span class="as-scale-label">Mare</span></button>'
+      '<button class="seg as-scale-step s2"><span class="as-scale-aa">Aa</span><span class="as-scale-label">Foarte mare</span></button>'
+      '<button class="seg as-scale-step s3"><span class="as-scale-aa">Aa</span><span class="as-scale-label">Maxim</span></button></div>'
+      '<div class="as-sample"><span class="ck"></span><span class="as-sample-t">Așa arată textul unei sarcini.</span><span class="as-sample-time">09:30</span></div></div></section>'
+      '<section class="as-group"><div class="as-group-h"><h3>Tastatură</h3></div>'
+      '<label class="as-row"><span class="as-row-text"><span class="as-row-label">Mod Vim</span><span class="as-row-hint">Oprit, rămân <kbd>,</kbd> și <kbd>.</kbd></span></span><input type="checkbox" class="int-switch" checked></label>'
+      '<label class="as-row"><span class="as-row-text"><span class="as-row-label">Oprit</span></span><input type="checkbox" class="int-switch"></label></section>'
+      '<section class="as-group"><button class="as-row as-nav"><span class="as-nav-ic">%s</span>'
+      '<span class="as-row-text"><span class="as-row-label">Coș</span><span class="as-row-hint">Tichetele șterse; le poți readuce.</span></span>%s</button></section></div>'
+      % (ic('sun', 15), ic('moon', 15), ic('trash-2', 17), ic('chevron-right', 16))),
 
     g('Jetoane și badge-uri',
       '<span class="mini">TUR</span><span class="mini">val I / III</span>'

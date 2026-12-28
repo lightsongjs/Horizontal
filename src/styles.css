@@ -6928,43 +6928,246 @@ body:has(.kb-sheet) .toast {
 }
 .seg.sm { padding: 5px 14px; }
 
-/* Rotița de setări (AppSettings.tsx). Butoane mai mari decât `.seg` de rând:
-   foaia e chiar pentru cine nu vede de aproape, deci trebuie nimerită și
-   înainte de a mări textul. */
-.app-settings .seg {
+/* ── ROTIȚA DE SETĂRI ─────────────────────────────────────────────────────
+   `AppSettings.tsx` + `SettingsRows.tsx` + `CalendarSettings.tsx` +
+   `AndroidShadeSetting.tsx`. Refăcută pe 2026-11-27 („arată groaznic"):
+   șapte titluri de 11px de aceeași greutate, trei feluri de comutator
+   (Pornit/Oprit, bifă nativă, buton), „Pe acest dispozitiv" pe tot.
+   Acum: grupuri cu titlu (și, în dreapta, a cui e setarea), rânduri plate cu
+   eticheta + explicația în stânga și controlul în dreapta, despărțite de o
+   linie de păr — regula 3 din „Senin", ca listele. Un singur comutator
+   (`.int-switch`, bifă nativă îmbrăcată). Ce deschide alt ecran (Coș,
+   Utilizatori) e un rând cu săgeată, nu un buton fantomă. */
+.as-head { padding-top: 14px; }
+.as-group { margin-top: 28px; }
+.as-group:first-child { margin-top: 16px; }
+.as-group-h {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 2px;
+}
+.as-group-h h3 {
+  font-family: var(--display);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 650;
+  color: var(--txt-dim);
+}
+.as-scope {
+  margin-left: auto;
+  font-size: calc(12px * var(--text-scale));
+  color: var(--txt-faint);
+  white-space: nowrap;
+}
+
+/* Rândul. Marginea negativă lasă loc fundalului de hover până la marginea
+   foii, iar textul rămâne aliniat cu titlul grupului. */
+.as-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% + 20px);
+  min-height: 56px;
+  margin: 0 -10px;
+  padding: 11px 10px;
+  border-radius: var(--r-m);
+  font-family: var(--display);
+  text-align: left;
+  color: var(--txt);
+  cursor: pointer;
+}
+label.as-row:hover, .as-nav:hover:not(:disabled) { background: var(--surface-2); }
+.as-group > .as-row + .as-row::before,
+.integrations > .int-account + .int-account::before,
+.integrations > .int-account + .as-row::before {
+  content: '';
+  position: absolute;
+  left: 10px; right: 10px; top: 0;
+  height: 1px;
+  background: var(--line);
+}
+.integrations > .int-account + .int-account::before { left: 0; right: 0; }
+.as-row:hover::before, .as-row:hover + .as-row::before { opacity: 0; }
+.as-row-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.as-row-label {
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 550;
+  line-height: 1.35;
+  color: var(--txt);
+}
+.as-row-hint {
+  font-size: calc(13px * var(--text-scale));
+  line-height: 1.45;
+  color: var(--txt-dim);
+}
+.as-row-hint kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 5px;
+  border-radius: var(--r-s);
+  background: var(--surface-3);
+  font-family: var(--mono);
+  font-size: calc(12px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--txt);
+}
+.as-keep { white-space: nowrap; }
+.as-row.off { cursor: default; }
+.as-row.off:hover { background: none; }
+.as-row.off .as-row-label { color: var(--txt-dim); }
+
+/* Rândurile cu un control lat: segmentele în dreapta (Fundal) sau dedesubt,
+   pe toată lățimea (Mărimea textului). */
+.as-row-ctl { flex-wrap: wrap; cursor: default; }
+.as-row-stack { flex-direction: column; align-items: stretch; gap: 12px; cursor: default; }
+.as-seg { flex-wrap: nowrap; margin: 0; }
+.as-seg .seg, .as-scale .seg { background: var(--surface-2); }
+.as-seg .seg:hover, .as-scale .seg:hover { background: var(--surface-3); }
+.as-seg .seg {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   min-height: 44px;
   padding: 10px 16px;
-  font-size: calc(15px * var(--text-scale));
+  font-size: calc(14.5px * var(--text-scale));
 }
-.app-settings-link {
-  display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
-  min-height: 44px; font-size: calc(14px * var(--text-scale));
+html[data-text-large] .as-row-ctl .as-row-text { flex-basis: 100%; }
+
+/* Mărimea textului: patru trepte egale, niciodată rupte pe două rânduri.
+   „Aa" crește cu treapta — scara se vede înainte de a apăsa. */
+.as-scale {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
 }
-.app-settings-sample {
-  margin: 14px 0 6px;
-  font-size: calc(15px * var(--text-scale));
-  color: var(--txt);
+.as-scale-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 76px;
+  padding: 10px 4px 9px;
+}
+.as-scale-aa { font-weight: 600; line-height: 1; letter-spacing: -0.01em; }
+.as-scale-step.s0 .as-scale-aa { font-size: calc(15px * var(--text-scale)); }
+.as-scale-step.s1 .as-scale-aa { font-size: calc(18px * var(--text-scale)); }
+.as-scale-step.s2 .as-scale-aa { font-size: calc(21px * var(--text-scale)); }
+.as-scale-step.s3 .as-scale-aa { font-size: calc(25px * var(--text-scale)); }
+.as-scale-label {
+  font-size: calc(12.5px * var(--text-scale));
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
-/* „Tastatură": eticheta pe rândul comutatorului, nota dedesubt. */
-.app-settings-onoff { align-items: center; }
-.app-settings-onoff-label {
-  flex: 1 1 100%;
-  font-size: calc(14px * var(--text-scale));
-  font-weight: 600;
+/* Mostra: un rând de sarcină adevărat (inelul, titlul, ora în mono), pe
+   --bg ca în listă — arată pe loc și mărimea, și fundalul. */
+.as-sample {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 12px 14px;
+  border-radius: var(--r-m);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.as-sample .ck { --pc: var(--accent); flex: 0 0 20px; }
+.as-sample-t {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(15px * var(--text-scale));
   color: var(--txt);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-:where(html:not([data-narrow])) .app-settings-onoff-label { flex: 1 1 auto; }
-.app-settings .seg:disabled { opacity: 0.5; cursor: default; }
-.app-settings-note {
-  margin: 2px 0 12px;
+.as-sample-time {
+  font-family: var(--mono);
   font-size: calc(12.5px * var(--text-scale));
-  color: var(--txt-dim);
-  line-height: 1.5;
+  color: var(--txt-faint);
 }
+
+/* Comutatorul: bifa nativă îmbrăcată, deci tastatura, cititorul de ecran și
+   `onChange` rămân ale browserului. Pista e plină (fără chenar) — gri pe
+   --border-strong, albastră pornită. Raza `--r` se taie singură la jumătatea
+   înălțimii, deci iese o pastilă fără o a patra valoare de rază. */
+.int-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 26px;
+  margin: 0;
+  border-radius: var(--r);
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.int-switch::before {
+  content: '';
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--on-accent);
+  transition: transform 0.15s;
+}
+.int-switch:checked { background: var(--accent); }
+.int-switch:checked::before { transform: translateX(16px); }
+.int-switch:disabled { opacity: 0.4; cursor: default; }
+
+/* Rândul care deschide alt ecran: iconița pe un pătrat, săgeata la coadă. */
+.as-nav { background: none; border: none; }
+.as-nav:disabled { opacity: 0.5; cursor: default; }
+.as-nav-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 34px;
+  height: 34px;
+  border-radius: var(--r-s);
+  background: var(--surface-2);
+  color: var(--txt-dim);
+}
+.as-nav:hover:not(:disabled) .as-nav-ic { background: var(--surface-3); color: var(--txt); }
+.as-nav-go { color: var(--txt-faint); }
+
+/* Google Calendar: contul e un antet (adresa, sincronizarea, Deconectează),
+   calendarele lui rânduri mai scunde dedesubt, fără linii între ele — linia
+   desparte conturile, nu calendarele. */
+.integrations { display: flex; flex-direction: column; }
+.int-account { position: relative; padding: 4px 0 6px; }
+.int-account-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 0 4px;
+}
+.int-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.int-email {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--display); font-size: calc(15px * var(--text-scale)); font-weight: 600; color: var(--txt);
+}
+.int-sync { font-size: calc(12.5px * var(--text-scale)); color: var(--txt-faint); }
+.int-account-head .btn-ghost, .int-account-head .btn-danger { flex: 0 0 auto; min-height: 36px; }
+.int-account .as-row { min-height: 44px; padding-top: 7px; padding-bottom: 7px; }
+.int-cal-dot { flex: 0 0 10px; width: 10px; height: 10px; border-radius: 50%; }
+.int-cal-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.int-note { margin: 8px 0 0; font-size: calc(13px * var(--text-scale)); color: var(--txt-dim); line-height: 1.5; }
+.int-err { margin: 8px 0 0; font-size: calc(13px * var(--text-scale)); color: var(--blocked); line-height: 1.5; }
 
 /* .srow/.skey/.sval — rând de setare simplă (etichetă + control). Singura
    linie decorativă e separatorul de rând — permis de regula 1 (separator de
@@ -7874,16 +8077,6 @@ body:has(.qab) { overflow-y: auto; }
 @media (prefers-reduced-motion: reduce) {
   .drawer, .drawer-bg { animation: none; }
 }
-
-/* Rând cu comutator în rotița de setări (`AndroidShadeSetting`). */
-.int-cal {
-  display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer;
-  font-size: calc(14px * var(--text-scale)); color: var(--txt);
-}
-.int-cal-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.int-switch { width: 20px; height: 20px; accent-color: var(--accent); flex: 0 0 auto; cursor: pointer; }
-.int-note { margin: 0; font-size: calc(12.5px * var(--text-scale)); color: var(--txt-faint); line-height: 1.5; }
-.int-err { margin: 0; font-size: calc(12.5px * var(--text-scale)); color: var(--blocked); line-height: 1.5; }
 
 /* ── Densitate cu mouse ───────────────────────────────────────────────────
    44px e ținta unui deget. Cu un cursor, aceleași dimensiuni făceau

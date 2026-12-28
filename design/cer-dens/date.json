@@ -1,0 +1,10 @@
+{"proiect":[
+{"t":"Adresă de email a proiectului","s":1,"done":1},{"t":"Domeniu cumpărat","s":1,"done":1},{"t":"Proiect nou în Supabase","s":1,"done":1},
+{"t":"Cont Supabase cu politici de acces","s":2,"d":[0,2],"h":10.5,"u":1},{"t":"Cont Mailjet pentru trimitere","s":2,"d":[0],"z":1},{"t":"Schema tabelelor","s":2,"d":[2],"h":12},{"t":"Certificat pe domeniu","s":2,"d":[1]},{"t":"Texte pentru pagina de start","s":2,"d":[1]},{"t":"Alege culorile și sigla","s":2,"d":[0]},
+{"t":"Webhook Supabase → Mailjet","s":3,"d":[3,4],"l":2},{"t":"Pagina de înregistrare","s":3,"d":[3]},{"t":"Import bilete din CSV","s":3,"d":[5]},{"t":"Invitații pe email","s":3,"d":[4]},{"t":"Lista excursiilor mele","s":3,"d":[5]},{"t":"Pagina de start","s":3,"d":[7,8]},
+{"t":"Împarte cheltuielile între participanți","s":4,"d":[11]},{"t":"Roluri: organizator și participant","s":4,"d":[10]},{"t":"Memento înainte de plecare","s":4,"d":[12,13]}],
+"rest":[
+{"t":"Plătește întreținerea","p":"casa","l":1},{"t":"Răspunde la mailul de la școală","p":"casa","l":1},{"t":"Trimite fișele la tipar","p":"mate","l":3},
+{"t":"Răspunde la mesajul lui Mihai despre widget","p":"hz","h":14},{"t":"Sună la bancă","p":"casa","h":11},{"t":"Verifică notificările pe telefon","p":"hz","h":15.5},{"t":"Ia pachetul de la easybox","p":"casa","h":18},{"t":"Lecție cu grupa a doua","p":"mate","h":17},
+{"t":"Alege problema pentru postarea de miercuri","p":"mate","z":1},{"t":"Scrie regulile pentru recurențe","p":"hz","z":1},{"t":"Cumpără becuri","p":"casa","z":1},{"t":"Programare la dentist","p":"casa","z":1},{"t":"Corectează temele de la grupa întâi","p":"mate","z":1},{"t":"Curăță tichetele vechi","p":"hz","z":1},{"t":"Listă de cadouri","p":"casa","z":1},
+{"t":"Trimite versiunea nouă pe telefon","p":"hz","h":8.5,"done":1},{"t":"Comandă apă","p":"casa","z":1,"done":1}]}
