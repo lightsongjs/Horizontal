@@ -624,7 +624,7 @@ export function createOfflineRepository(remote: Repository, kvReady: Promise<Kv 
         // ca o scriere directă de altădată: omul vede eroarea unde a scris,
         // iar un `failed` în plus ar dubla mesajul.
         const waiter = q.op.kind === 'createIssue' ? createWaiters.get(q.op.tempId) : undefined
-        const message = title === null ? errorMessage(e) : `Sarcina „${title}” n-a putut fi salvată: ${errorMessage(e)}`
+        const message = title === null ? errorMessage(e) : `Task-ul „${title}” n-a putut fi salvat: ${errorMessage(e)}`
         if (waiter) waiter({ error: e })
         else emit({ type: 'failed', message, issueId: issueId ?? null, revert })
         if (q.op.kind === 'createIssue') emit({ type: 'removed', ids: [q.op.tempId] })

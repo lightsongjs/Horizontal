@@ -83,7 +83,7 @@ function smartCrumb(kind: SmartListKind, now: Date): string {
   return `${DAYS_FULL[now.getDay()]}, ${now.getDate()} ${MON_FULL[now.getMonth()]}`
 }
 
-function Header({ onNewIssue, onNewTask, onSearch, onRefresh, onInfo, canWrite, smartList, onDrawer, sidebarCollapsed, onToggleSidebar, inbox = false, filterId = null }: { onNewIssue: () => void; /** „+ Sarcină” dintr-o listă de zi: rândul de captură. */ onNewTask: () => void; onSearch: () => void; onRefresh: () => void; onInfo: () => void; canWrite: boolean; smartList: SmartListKind | null; /** ☰ de pe telefon: sertarul de navigare. */ onDrawer: () => void; sidebarCollapsed: boolean; onToggleSidebar: () => void; /** „Ale mele" — opțional, ca vechile call-site-uri (fără el) să rămână valide. */ inbox?: boolean; /** Filtrul salvat de pe ecran. */ filterId?: string | null }) {
+function Header({ onNewIssue, onNewTask, onSearch, onRefresh, onInfo, canWrite, smartList, onDrawer, sidebarCollapsed, onToggleSidebar, inbox = false, filterId = null }: { onNewIssue: () => void; /** „+ Task” dintr-o listă de zi: rândul de captură. */ onNewTask: () => void; onSearch: () => void; onRefresh: () => void; onInfo: () => void; canWrite: boolean; smartList: SmartListKind | null; /** ☰ de pe telefon: sertarul de navigare. */ onDrawer: () => void; sidebarCollapsed: boolean; onToggleSidebar: () => void; /** „Ale mele" — opțional, ca vechile call-site-uri (fără el) să rămână valide. */ inbox?: boolean; /** Filtrul salvat de pe ecran. */ filterId?: string | null }) {
   const { project, smartLists, refreshing, syncStatus, savedFilters, filterCounts, projects, assignees } = useHorizontal()
   const filter = filterId ? savedFilters.find((f) => f.id === filterId) ?? null : null
   const syncText = syncLabel(syncStatus)
@@ -169,8 +169,8 @@ function Header({ onNewIssue, onNewTask, onSearch, onRefresh, onInfo, canWrite, 
       <div id="hd-tools" />
       {/* Același buton, în același loc, pe orice ecran unde se poate adăuga. */}
       {(smartList || (projectChrome && canWrite)) && (
-        <button className="header-new-btn" onClick={smartList ? onNewTask : onNewIssue} title="Sarcină nouă (C)">
-          <Icon name="add" size={16} /> Sarcină
+        <button className="header-new-btn" onClick={smartList ? onNewTask : onNewIssue} title="Task nou (C)">
+          <Icon name="add" size={16} /> Task
         </button>
       )}
       {smartList === 'today' && <DayLine />}
@@ -1576,7 +1576,7 @@ function Shell({ onSplit }: { onSplit?: (s: SplitState) => void }) {
         {!offProject && !(ta.selectMode && ta.narrow) && (smartList || (project ? canWrite : isAdmin)) && (
           <button
             className="fab"
-            aria-label={smartList ? 'Sarcină nouă' : project ? 'Adaugă tichet' : 'Adaugă proiect'}
+            aria-label={smartList ? 'Task nou' : project ? 'Adaugă tichet' : 'Adaugă proiect'}
             // FAB-ul se vede doar sub 900px, deci e mereu captura de telefon:
             // foaia rapidă, și într-o listă, și într-un proiect.
             onClick={smartList || project ? () => openQuick() : openNewProject}

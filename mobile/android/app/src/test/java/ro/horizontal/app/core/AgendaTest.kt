@@ -98,7 +98,7 @@ class AgendaTest {
         ]"""
         assertEquals(listOf(
             AgendaItem("HZ-1", "Raport", "Daily", "2026-10-06T07:00:00.000Z", false, true, false, true, projectAccent = "#2F6BFF"),
-            AgendaItem("HZ-3", "Sarcină fără titlu", null, "2026-10-06T07:00:00.000Z", true, false, true, false),
+            AgendaItem("HZ-3", "Task fără titlu", null, "2026-10-06T07:00:00.000Z", true, false, true, false),
         ), parseAgenda(json))
     }
 

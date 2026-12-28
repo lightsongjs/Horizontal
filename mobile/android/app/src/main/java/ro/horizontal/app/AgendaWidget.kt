@@ -75,7 +75,7 @@ class AgendaWidget : AppWidgetProvider() {
 
             // Stările goale: fără date încă (instalare proaspătă) ≠ nimic de făcut.
             val empty: Pair<String, String>? = when {
-                state is AgendaState.NoData -> "Încă nu știu sarcinile tale" to "Deschide aplicația o dată, ca să apară aici."
+                state is AgendaState.NoData -> "Încă nu știu task-urile tale" to "Deschide aplicația o dată, ca să apară aici."
                 sections.isEmpty() -> "Nimic pe azi" to "Nici în următoarele 7 zile."
                 else -> null
             }

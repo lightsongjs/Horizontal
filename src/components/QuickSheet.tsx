@@ -125,8 +125,8 @@ export function QuickSheet({ ctx }: { ctx: QuickCtx }) {
 
   if (!project) {
     return (
-      <KeyboardSheet onClose={closeSheet} label="Sarcină nouă" className="quick-sheet">
-        <p className="qa-noproject">O sarcină are nevoie de un proiect în care poți scrie.</p>
+      <KeyboardSheet onClose={closeSheet} label="Task nou" className="quick-sheet">
+        <p className="qa-noproject">Un task are nevoie de un proiect în care poți scrie.</p>
       </KeyboardSheet>
     )
   }
@@ -159,7 +159,7 @@ export function QuickSheet({ ctx }: { ctx: QuickCtx }) {
   }
 
   return (
-    <KeyboardSheet onClose={closeSheet} label="Sarcină nouă" className={`quick-sheet ${q.shake ? 'shake' : ''}`}>
+    <KeyboardSheet onClose={closeSheet} label="Task nou" className={`quick-sheet ${q.shake ? 'shake' : ''}`}>
       <form
         className="qs-form"
         autoComplete="off"
@@ -224,7 +224,7 @@ export function QuickSheet({ ctx }: { ctx: QuickCtx }) {
           {/* Selectul nativ stă transparent PESTE eticheta desenată: atingerea
               îl deschide, iar lățimea o hotărăște eticheta, care se taie cu
               „…" — nu cea mai lungă opțiune din listă. */}
-          <label className="qs-sel qs-proj" title="Proiectul sarcinii (sau #nume în text)">
+          <label className="qs-sel qs-proj" title="Proiectul task-ului (sau #nume în text)">
             <ProjectMark project={project} dot="t-dot" />
             <span className="qs-sel-t">{project.name}</span>
             <select

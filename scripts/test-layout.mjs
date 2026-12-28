@@ -44,25 +44,15 @@ function check(name, ok, detail) {
 }
 
 /**
- * Bara de dependențe din `IssueForm.tsx`: trei taburi care NU se micșorează
- * (`.dep-tab-btn` are `flex-shrink: 0` și `white-space: nowrap`) plus câmpul
- * de căutare. Contoarele sunt puse pe cazul cel mai rău — cu ele, taburile
- * ocupă mai mult.
+ * Legăturile din `IssueForm.tsx`: trei rânduri de text, fiecare cu câmpul lui.
+ * Câmpul a fost strivit o dată la 0px pe telefon (bara cu taburi) — de-aia
+ * lățimea lui se măsoară, iar lista de sugestii trebuie să stea sub el.
  */
 const depsBar = () => `
-<div class="sheet"><div class="sheet-scroll"><div class="deps-zone">
-  <div class="deps-bar">
-    <button class="dep-tab-btn on"><svg width="13" height="13"></svg>Necesită<span class="dep-tab-count">2</span></button>
-    <button class="dep-tab-btn"><svg width="13" height="13"></svg>Permite<span class="dep-tab-count">3</span></button>
-    <button class="dep-tab-btn"><svg width="13" height="13"></svg>Obstacole<span class="dep-tab-count">1</span></button>
-    <div class="dep-search-wrap-rel">
-      <div class="dep-search-field">
-        <svg class="dep-search-icon" width="13" height="13"></svg>
-        <input class="dep-search-input-sm" placeholder="Caută sau creează tichet…">
-      </div>
-      <div class="dep-dropdown"><button class="dep-dd-item">rând</button></div>
-    </div>
-  </div>
+<div class="sheet"><div class="sheet-scroll if-body"><div class="lk">
+  ${['Necesită', 'Blochează', 'Obstacole'].map((l) => `<div class="lk-row"><span class="lk-l">${l}</span><div class="lk-v">
+    <div class="lk-it"><button class="dep-card-body">Lista de acces pe prod: oamenii reali din Sibiu, cu un nume_foarte_lung_fără_spații_deloc_aici</button><button class="lk-x"><svg width="13" height="13"></svg></button></div>
+    <div class="lk-add"><input class="lk-in" placeholder="caută sau scrie un task…"><div class="dep-dropdown"><button class="dep-dd-item">rând</button></div></div></div></div>`).join('')}
 </div></div></div>`
 
 const browser = await chromium.launch()
@@ -115,21 +105,19 @@ if (process.env.TEXT_SCALE) {
   }
 }
 
-console.log('Bara de dependențe (IssueForm) — câmpul de căutare pe telefon:')
+console.log('Legăturile (IssueForm) — câmpul de căutare pe telefon:')
 for (const width of PHONE_WIDTHS) {
   const page = await browser.newPage({ viewport: { width, height: 900 } })
   await page.setContent(`<style>${CSS}</style>${depsBar()}`)
   const m = await page.evaluate(() => {
-    const input = document.querySelector('.dep-search-input-sm')
-    const field = document.querySelector('.dep-search-field')
-    const bar = document.querySelector('.deps-bar')
+    const input = document.querySelector('.lk-in')
+    const field = document.querySelector('.lk-in')
+    const bar = document.querySelector('.lk')
     const dd = document.querySelector('.dep-dropdown')
     const barRect = bar.getBoundingClientRect()
     return {
       input: Math.round(input.getBoundingClientRect().width),
       overflow: bar.scrollWidth - Math.round(barRect.width),
-      // Dropdown-ul e `position: absolute` în `.dep-search-wrap-rel`; dacă
-      // bara se înfășoară, trebuie să rămână ancorat sub câmp, nu sub taburi.
       ddAligned:
         Math.abs(dd.getBoundingClientRect().left - field.getBoundingClientRect().left) < 1,
     }

@@ -48,7 +48,7 @@ export function AndroidShadeSetting() {
         label="Azi în bara de notificări"
         hint={denied
           ? 'Notificările aplicației sunt oprite, deci nu apare. Le pornești din „Referință” → Aplicația de Android.'
-          : 'Câte sarcini ai azi, prima dintre ele și „+” pentru o sarcină nouă — fără sunet, mereu acolo.'}
+          : 'Câte task-uri ai azi, primul dintre ele și „+” pentru un task nou — fără sunet, mereu acolo.'}
         checked={on}
         onChange={(v) => void toggle(v)}
       />

@@ -95,7 +95,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
  * serverului: mementoul e citit de un om care se uită la ceasul lui.
  */
 export function planNotification(p: ReminderPayload): NotificationPlan {
-  const title = p.title?.trim() || 'Sarcină fără titlu'
+  const title = p.title?.trim() || 'Task fără titlu'
   const parts: string[] = []
   if (p.dueAt && !p.allDay) {
     const d = new Date(p.dueAt)

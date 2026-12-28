@@ -13,7 +13,7 @@ data class NotificationText(val title: String, val body: String, val tag: String
  * uită la ceasul lui.
  */
 fun planNotification(id: String, title: String?, dueAt: String?, allDay: Boolean, projectName: String?, zone: ZoneId, series: Boolean = false): NotificationText {
-    val t = title?.trim().orEmpty().ifEmpty { "Sarcină fără titlu" }
+    val t = title?.trim().orEmpty().ifEmpty { "Task fără titlu" }
     val parts = ArrayList<String>()
     if (dueAt != null && !allDay) parseIso(dueAt)?.let {
         val z = Instant.ofEpochMilli(it).atZone(zone)

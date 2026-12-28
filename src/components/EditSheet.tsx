@@ -96,7 +96,7 @@ export function EditSheet({ issueId }: { issueId: string }) {
   const issue = byId[issueId] ?? dueIssues.find((i) => i.id === issueId) ?? openIssues.find((i) => i.id === issueId)
   if (!issue) {
     return (
-      <KeyboardSheet onClose={closeSheet} label="Sarcină" className="edit-sheet">
+      <KeyboardSheet onClose={closeSheet} label="Task" className="edit-sheet">
         <p className="qa-noproject">Tichetul nu mai există.</p>
       </KeyboardSheet>
     )
@@ -105,7 +105,7 @@ export function EditSheet({ issueId }: { issueId: string }) {
 }
 
 function EditBody({ issue }: { issue: Issue }) {
-  const { projects, assignees, assigneeShort, updateIssue, toggleDone, byId, waves, themes } = useHorizontal()
+  const { projects, assignees, assigneeShort, updateIssue, toggleDone, byId, waves, themes, obstaclesOf } = useHorizontal()
   const { closeSheet, expandIssue, showToast, pushSheet } = useUI()
   const canWrite = useCanWriteIn(issue.projectId)
   // ID-ul de acum, nu cel de la montare: un tichet creat offline primește
@@ -207,10 +207,16 @@ function EditBody({ issue }: { issue: Issue }) {
 
   // Sprintul și tema se știu doar cât proiectul tichetului e cel deschis.
   const wave = waves.find((w) => w.projectId === issue.projectId && w.number === issue.wave)
+  // Legăturile, doar citite: scrisul lor cere formularul întreg (cicluri, ciorne).
+  const links = byId[issue.id] ? [
+    { label: 'Necesită', items: issue.deps.flatMap((id) => byId[id] ?? []) },
+    { label: 'Blochează', items: Object.values(byId).filter((i) => i.deps.includes(issue.id)) },
+  ].filter((r) => r.items.length > 0) : []
+  const obst = byId[issue.id] ? obstaclesOf(issue.id) : []
   const theme = themes.find((t) => t.projectId === issue.projectId && t.key === issue.theme)
 
   return (
-    <KeyboardSheet onClose={closeSheet} label={`Sarcina ${issue.id}`} className={`edit-sheet ${issue.done ? 'done' : ''}`}>
+    <KeyboardSheet onClose={closeSheet} label={`Task-ul ${issue.id}`} className={`edit-sheet ${issue.done ? 'done' : ''}`}>
       <div className="es-band" style={project?.accent ? ({ ['--pc' as string]: project.accent }) : undefined}>
         <div className="es-meta" ref={metaRef}>
           <span>{displayIssueId(issue.id)}</span>
@@ -343,7 +349,7 @@ function EditBody({ issue }: { issue: Issue }) {
           value={d.desc}
           readOnly={!canWrite}
           placeholder={canWrite ? 'Adaugă o descriere — cerințe, notițe, context…' : ''}
-          ariaLabel="Descrierea sarcinii"
+          ariaLabel="Descrierea task-ului"
           prefixes={prefixes}
           onRef={openRef}
           onChange={(desc) => a.type({ desc })}
@@ -352,6 +358,34 @@ function EditBody({ issue }: { issue: Issue }) {
           onBlur={() => { setDescFocus(false); void a.flush() }}
         />
 
+        {(links.length > 0 || obst.length > 0) && (
+          <div className="lk">
+            {links.map((r) => (
+              <div className="lk-row" key={r.label}>
+                <span className="lk-l">{r.label}</span>
+                <div className="lk-v">
+                  {r.items.map((i) => (
+                    <div className="lk-it" key={i.id}>
+                      <button type="button" className={`dep-card-body${i.done ? ' done' : ''}`} onClick={() => pushSheet({ kind: 'issue', issueId: i.id })}>{i.title}</button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+            {obst.length > 0 && (
+              <div className="lk-row">
+                <span className="lk-l">Obstacole</span>
+                <div className="lk-v">
+                  {obst.map((o) => (
+                    <div className="lk-it" key={o.id}>
+                      <button type="button" className="dep-card-body" onClick={() => pushSheet({ kind: 'obstacle-form', obstacleId: o.id })}>{o.title}</button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         <ThumbRow files={files} canDelete={canWrite} onError={showToast} issueId={issue.id} title={d.title} />
         <Thread
           issueId={issue.id}
@@ -505,7 +539,7 @@ function EditTitle({ date, value, textareaRef, readOnly, onChange, onFocus, onBl
         rows={1}
         value={value}
         placeholder="Titlu"
-        aria-label="Titlul sarcinii"
+        aria-label="Titlul task-ului"
         readOnly={readOnly}
         autoComplete="off"
         autoCorrect="off"

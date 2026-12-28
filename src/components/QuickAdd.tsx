@@ -193,7 +193,7 @@ export function QuickAdd({ defaultDueAt, onAdded, focusSignal = 0, rich = false,
     // înseamnă același lucru aici: nu se poate adăuga nimic.
     return (
       <p className="qa-noproject">
-        O sarcină are nevoie de un proiect în care poți scrie.
+        Un task are nevoie de un proiect în care poți scrie.
       </p>
     )
   }
@@ -306,7 +306,7 @@ export function QuickAdd({ defaultDueAt, onAdded, focusSignal = 0, rich = false,
             </span>
             <label
               className={`qs-sel qs-proj${chosenProject ? ' tinted' : ''}`}
-              title="Proiectul sarcinii (sau #nume în text)"
+              title="Proiectul task-ului (sau #nume în text)"
             >
               <ProjectMark project={project} dot="t-dot" />
               <span className="qs-sel-t">{project.name}</span>
@@ -374,7 +374,7 @@ export function QuickAdd({ defaultDueAt, onAdded, focusSignal = 0, rich = false,
           text={text}
           onText={q.setText}
           inputRef={inputRef}
-          placeholder="Adaugă o sarcină… încearcă „mâine la 9”"
+          placeholder="Adaugă un task… încearcă „mâine la 9”"
           enterKeyHint="done"
           onFocus={() => { setFocus(true); setField('title') }}
           onBlur={() => setFocus(false)}
@@ -430,7 +430,7 @@ export function QuickAdd({ defaultDueAt, onAdded, focusSignal = 0, rich = false,
             <span className="chip"><Icon name="recurring" size={12} /> {recur}</span>
           )}
 
-          <label className="qa-proj" title="Proiectul sarcinii">
+          <label className="qa-proj" title="Proiectul task-ului">
             <ProjectMark project={project} dot="t-dot" />
             <select
               value={project.id}

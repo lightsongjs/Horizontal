@@ -113,7 +113,7 @@ object Notifier {
     fun showEditFailed(ctx: Context, title: String?) {
         val n = NotificationCompat.Builder(ctx, CH_STATUS).setSmallIcon(R.drawable.ic_stat_hz)
             .setContentTitle("O modificare n-a putut fi salvată")
-            .setContentText(title?.let { "„$it”" } ?: "Titlul sau descrierea unei sarcini.")
+            .setContentText(title?.let { "„$it”" } ?: "Titlul sau descrierea unui task.")
             .setContentIntent(PendingIntent.getActivity(ctx, 10, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
             .setAutoCancel(true)
         try { NotificationManagerCompat.from(ctx).notify("editare", 1, n.build()) } catch (e: SecurityException) {}
@@ -132,7 +132,7 @@ object Notifier {
     /** Serverul a refuzat o sarcină din fereastra de quick add: fereastra nu mai e acolo, deci omul află de aici. */
     fun showCreateFailed(ctx: Context, title: String) {
         val n = NotificationCompat.Builder(ctx, CH_STATUS).setSmallIcon(R.drawable.ic_stat_hz)
-            .setContentTitle("Sarcina n-a putut fi salvată")
+            .setContentTitle("Task-ul n-a putut fi salvat")
             .setContentText("„$title”")
             .setContentIntent(PendingIntent.getActivity(ctx, 8, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
             .setAutoCancel(true)

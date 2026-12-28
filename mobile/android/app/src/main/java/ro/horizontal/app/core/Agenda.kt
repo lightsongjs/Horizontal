@@ -257,7 +257,7 @@ fun parseAgenda(json: String, me: Me = Me.UNKNOWN): List<AgendaItem> {
         val due = parseIso(o.str("due_at")) ?: return@mapNotNull null
         val routine = o.optJSONObject("projects")?.optBoolean("reminders_only", false) == true
         AgendaItem(
-            id, o.str("title")?.ifBlank { null } ?: "Sarcină fără titlu", o.optJSONObject("projects")?.str("name"),
+            id, o.str("title")?.ifBlank { null } ?: "Task fără titlu", o.optJSONObject("projects")?.str("name"),
             isoJs(due), if (o.isNull("all_day")) false else o.optBoolean("all_day", false),
             o.str("remind_at") != null, o.str("rrule") != null, if (o.isNull("urgent")) false else o.optBoolean("urgent", false),
             if (routine) parseIso(o.str("remind_at")) ?: due else null,

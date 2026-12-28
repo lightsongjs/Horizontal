@@ -16,7 +16,7 @@
     "want": { "title": "Ceva", "body": "EX-05", "tag": "EX-05" } },
   { "name": "titlu gol: nu o notificare goală",
     "input": { "id": "EX-06", "title": "   ", "projectName": "P" },
-    "want": { "title": "Sarcină fără titlu", "body": "P", "tag": "EX-06" } },
+    "want": { "title": "Task fără titlu", "body": "P", "tag": "EX-06" } },
   { "name": "dată invalidă: ignorată, nu NaN",
     "input": { "id": "EX-07", "title": "T", "dueAt": "nu-i dată", "allDay": false, "projectName": "P" },
     "want": { "title": "T", "body": "P", "tag": "EX-07" } },

@@ -87,7 +87,7 @@ export function AppSettings() {
                 vadă și mărimea, și fundalul fără să închidă foaia. */}
             <div className="as-sample app-settings-sample" aria-hidden="true">
               <span className="ck" />
-              <span className="as-sample-t">Așa arată textul unei sarcini.</span>
+              <span className="as-sample-t">Așa arată textul unui task.</span>
               <span className="as-sample-time">09:30</span>
             </div>
           </div>

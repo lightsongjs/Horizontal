@@ -158,6 +158,6 @@ export function pushHint(state: PushState): string {
     case 'on':
       return 'Mementourile sună și cu aplicația închisă.'
     case 'off':
-      return 'Primești un memento la ora sarcinii.'
+      return 'Primești un memento la ora task-ului.'
   }
 }

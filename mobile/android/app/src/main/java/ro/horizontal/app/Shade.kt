@@ -43,7 +43,7 @@ object Shade {
     }
 
     fun channel(ctx: Context) = NotificationChannel(CHANNEL, "Azi în bara de notificări", NotificationManager.IMPORTANCE_LOW).apply {
-        description = "Câte sarcini ai azi și butonul de adăugare, mereu în bară."
+        description = "Câte task-uri ai azi și butonul de adăugare, mereu în bară."
         setShowBadge(false); setSound(null, null); enableVibration(false)
     }
 

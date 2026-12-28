@@ -92,7 +92,7 @@ export function ProjectSettings() {
 
         <div className="sheet-section-t">În „Azi" și pe widget</div>
         <div className="chips" style={{ margin: '0 0 4px' }}>
-          <button className={`chip ${!remindersOnly ? 'on' : ''}`} onClick={() => setRemindersOnly(false)}>Ca orice sarcină</button>
+          <button className={`chip ${!remindersOnly ? 'on' : ''}`} onClick={() => setRemindersOnly(false)}>Ca orice task</button>
           <button className={`chip ${remindersOnly ? 'on' : ''}`} onClick={() => setRemindersOnly(true)}>Doar după ce sună</button>
         </div>
         <p style={{ fontSize: 'calc(11px * var(--text-scale))', color: 'var(--txt-faint)', margin: '6px 0 12px', lineHeight: 1.5 }}>

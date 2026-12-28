@@ -117,7 +117,7 @@ export const KEYMAP: Binding[] = [
   b('v', 'list', 'visual', 'Selecție pe interval (j / k o întind)'),
   b('V', 'list', 'visual', 'Selecție pe interval (ca v)'),
   // `a` ca în yazi (append / create). C nu mai creează cu modul Vim pornit.
-  b('a', 'list', 'newTask', 'Sarcină nouă în grupul cursorului (aceeași zi / sprintul activ)'),
+  b('a', 'list', 'newTask', 'Task nou în grupul cursorului (aceeași zi / sprintul activ)'),
   // „× Valuri” (tabul Teme): pe rânduri tichetele, pe coloane valurile.
   // Fără numărătoare: cifrele 1–4 rămân taburile proiectului (decizia omului, H-13).
   b('h', 'grid', 'waveLeft', 'Mută tichetul în sprintul din stânga'),

@@ -270,7 +270,7 @@ const DAY_SHORT = ['dum', 'lun', 'mar', 'mie', 'joi', 'vin', 'sâm']
 const dayLabel = (d: Date) => `${DAY_SHORT[d.getDay()]} ${toShortDate(d)}`
 
 const subject = (issues: Issue[]) =>
-  issues.length === 1 ? issues[0].title : `${issues.length} sarcini`
+  issues.length === 1 ? issues[0].title : `${issues.length} task-uri`
 
 /**
  * Foaia de dată a barei de selecție și a glisării complete spre stânga.

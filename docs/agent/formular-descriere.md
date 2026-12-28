@@ -16,9 +16,11 @@ seria și repetarea apar numai când sunt puse. Ordinea o dă `visibleChips`
   copiază link, panou nou, mută, șterge), deschide mare, închide. Numele
   proiectului NU se scrie (culoarea îl spune). „Salvează” apare numai când e
   ceva de salvat.
-- **Legăturile se citesc ca text** („Vine după”, „Deblochează”, „Obstacole”);
-  editorul cu taburi apare la cerere (`depsOpen`). `data-vf="dep:…"` și
-  `.dep-card-body` rămân și pe text: de ele depinde inelul Vim.
+- **Legăturile sunt text, mereu la vedere**: „Necesită”, „Blochează”,
+  „Obstacole”, fiecare rând cu câmpul lui de căutat/creat (omul, 28 dec. 2026:
+  „nu are rost să dau un click în plus” — un buton „Leagă de…” și taburile au
+  ieșit). `data-vf="dep:…"` și `.dep-card-body` rămân: de ele depinde inelul
+  Vim. În foaia de telefon legăturile se văd, dar se schimbă din formular.
 - **Un singur popover deschis** (`openPop` din `IssueForm`), în cochilia
   `ChipPop.tsx`: Esc ascultat în faza de CAPTURĂ cu `stopPropagation` (tiparul
   din `Lightbox`) închide doar popoverul și întoarce focusul pe jeton — altfel

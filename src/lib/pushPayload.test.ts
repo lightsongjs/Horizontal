@@ -40,7 +40,7 @@ describe('planNotification', () => {
   })
 
   it('un titlu lipsă nu produce o notificare goală', () => {
-    expect(planNotification({ id: 'EX-06', title: '   ' }).title).toBe('Sarcină fără titlu')
+    expect(planNotification({ id: 'EX-06', title: '   ' }).title).toBe('Task fără titlu')
   })
 
   it('o dată invalidă e ignorată, nu propagată ca NaN', () => {

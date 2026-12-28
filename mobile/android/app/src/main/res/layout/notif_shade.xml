@@ -32,5 +32,5 @@
 
     <ImageView android:id="@+id/n_add" android:layout_width="34dp" android:layout_height="34dp" android:padding="8dp"
         android:background="@drawable/widget_quick_bg" android:src="@drawable/ic_widget_plus"
-        android:tint="@color/w_on_accent" android:contentDescription="Adaugă o sarcină" />
+        android:tint="@color/w_on_accent" android:contentDescription="Adaugă un task" />
 </LinearLayout>

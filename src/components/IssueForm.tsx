@@ -75,12 +75,6 @@ type DraftIssue = { tempId: string; title: string }
 let draftCounter = 0
 const newTempId = () => `__draft_${++draftCounter}__`
 
-function depCols(n: number): number {
-  if (n <= 2) return 1
-  if (n <= 4) return 2
-  return 3
-}
-
 export interface FormDirtyState {
   isEdit: boolean
   existing: Issue | undefined
@@ -741,8 +735,6 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
   const moreWrapRef = useRef<HTMLSpanElement>(null)
   const moreBtnRef = useRef<HTMLButtonElement>(null)
   const closeMore = (returnFocus: boolean) => { setMoreOpen(false); setConfirmDel(false); if (returnFocus) moreBtnRef.current?.focus() }
-  /** Legăturile se citesc ca text; editorul lor apare la cerere. */
-  const [depsOpen, setDepsOpen] = useState(false)
   // Ce a reușit deja să se creeze la o salvare care a căzut pe drum: tichetul
   // însuși și ciornele (dependențe, „permite", obstacole), cheie = id-ul
   // `__draft_…`. Refs, nu state: trebuie să supraviețuiască exact între două
@@ -776,20 +768,14 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
   // Dep section helpers (inline design)
   const necRealIds = deps.filter((d) => !d.startsWith('__draft_'))
   const necDraftItems = draftDeps.filter((d) => deps.includes(d.tempId))
-  const necCount = necRealIds.length + necDraftItems.length
 
   const perRealIds = blocks.filter((b) => !b.startsWith('__draft_'))
   const perDraftItems = draftBlocks.filter((d) => blocks.includes(d.tempId))
-  const perCount = perRealIds.length + perDraftItems.length
 
   const obstRealIds = obstIds.filter((o) => !o.startsWith('__obst_draft_'))
   const obstDraftItems = draftObstacles.filter((d) => obstIds.includes(d.tempId))
 
-  const currentRealIds = depTab === 'necesita' ? necRealIds : depTab === 'permite' ? perRealIds : obstRealIds
-  const currentDraftItems = depTab === 'necesita' ? necDraftItems : depTab === 'permite' ? perDraftItems : obstDraftItems
-  const totalCurrentCount = currentRealIds.length + currentDraftItems.length
-
-  // Sursa de căutare depinde de tab: tichete pentru „Necesită"/„Permite",
+  // Sursa de căutare depinde de rândul în care scrii: tichete pentru „Necesită"/„Blochează",
   // obstacole pentru „Obstacole" — amândouă au id/title, deci restul (dropdown,
   // navigare cu săgeți) rămâne un singur cod, tab-agnostic.
   const depFiltered: { id: string; title: string }[] = depSearchQ.trim()
@@ -812,15 +798,15 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
     setDepSearchQ(''); setDepDropdownOpen(false); setDepSearchHl(0)
   }
 
-  const removeCurrentDep = (id: string) => {
-    if (depTab === 'necesita') setDeps(deps.filter((d) => d !== id))
-    else if (depTab === 'permite') setBlocks(blocks.filter((b) => b !== id))
+  const removeDep = (tab: typeof depTab, id: string) => {
+    if (tab === 'necesita') setDeps(deps.filter((d) => d !== id))
+    else if (tab === 'permite') setBlocks(blocks.filter((b) => b !== id))
     else setObstIds(obstIds.filter((o) => o !== id))
   }
 
-  const removeCurrentDraft = (d: DraftIssue) => {
-    if (depTab === 'necesita') toggleDraft(draftDeps, setDraftDeps, deps, setDeps, d)
-    else if (depTab === 'permite') toggleDraft(draftBlocks, setDraftBlocks, blocks, setBlocks, d)
+  const removeDraft = (tab: typeof depTab, d: DraftIssue) => {
+    if (tab === 'necesita') toggleDraft(draftDeps, setDraftDeps, deps, setDeps, d)
+    else if (tab === 'permite') toggleDraft(draftBlocks, setDraftBlocks, blocks, setBlocks, d)
     else toggleDraft(draftObstacles, setDraftObstacles, obstIds, setObstIds, d)
   }
 
@@ -1354,40 +1340,85 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
     onClick: (e: React.MouseEvent<HTMLButtonElement>) => togglePop(kind, e.currentTarget),
   })
   const isOpen = (kind: NonNullable<typeof openPop>) => (openPop === kind ? ' open' : '')
+  // Legăturile, ca text, mereu la vedere: fiecare rând are câmpul lui, deci
+  // adaugi scriind direct, fără buton și fără taburi (cerut de om, 28 dec. 2026).
   const linkRows = [
-    { tab: 'necesita' as const, label: 'Vine după', ids: deps, drafts: draftDeps },
-    { tab: 'permite' as const, label: 'Deblochează', ids: blocks, drafts: draftBlocks },
-    { tab: 'obstacole' as const, label: 'Obstacole', ids: obstIds, drafts: draftObstacles },
-  ].filter((r) => r.ids.length + r.drafts.length > 0)
-  const editLinks = (tab: typeof depTab) => { setDepTab(tab); setDepSearchQ(''); setDepsOpen(true) }
-  const depsText = (
+    { tab: 'necesita' as const, label: 'Necesită', hint: 'caută sau scrie un task…', real: necRealIds, drafts: necDraftItems },
+    { tab: 'permite' as const, label: 'Blochează', hint: 'caută sau scrie un task…', real: perRealIds, drafts: perDraftItems },
+    { tab: 'obstacole' as const, label: 'Obstacole', hint: 'caută sau scrie un obstacol…', real: obstRealIds, drafts: obstDraftItems },
+  ]
+  const linksText = (
     <div className="lk">
-      {linkRows.map((r) => (
-        <div className="lk-row" key={r.tab}>
-          <button type="button" className="lk-l" disabled={!canWrite} onClick={() => editLinks(r.tab)} title="Schimbă legăturile">{r.label}</button>
-          <span className="lk-v">
-            {r.ids.map((id) => {
-              const name = r.tab === 'obstacole' ? obstacles.find((o) => o.id === id)?.title : byId[id]?.title
-              if (!name) return null
-              return (
-                <span key={id} data-vf={`dep:${id}`}>
-                  <button
-                    type="button"
-                    className={`dep-card-body${r.tab !== 'obstacole' && byId[id]?.done ? ' done' : ''}`}
-                    onClick={() => pushSheet(r.tab === 'obstacole' ? { kind: 'obstacle-form', obstacleId: id } : { kind: 'issue', issueId: id })}
-                  >{name}</button>
-                </span>
-              )
-            })}
-            {r.drafts.map((d) => <span key={d.tempId}>{d.title}</span>)}
-          </span>
-        </div>
-      ))}
-      {canWrite && (
-        <button type="button" className="lk-add" onClick={() => editLinks('necesita')}>
-          <Icon name="depLink" size={15} /> Leagă de altă sarcină
-        </button>
-      )}
+      {linkRows.map((r) => {
+        if (!canWrite && r.real.length === 0) return null
+        const obst = r.tab === 'obstacole'
+        const active = depTab === r.tab
+        const remove = obst ? 'Scoate obstacolul' : 'Scoate legătura'
+        return (
+          <div className="lk-row" key={r.tab} role="group" aria-label={r.label}>
+            <span className="lk-l">{r.label}</span>
+            <div className="lk-v">
+              {r.real.map((id) => {
+                const name = obst ? obstacles.find((o) => o.id === id)?.title : byId[id]?.title
+                if (!name) return null
+                return (
+                  <div key={id} className="lk-it" data-vf={`dep:${id}`}>
+                    <button
+                      type="button"
+                      className={`dep-card-body${!obst && byId[id]?.done ? ' done' : ''}`}
+                      title={displayIssueId(id)}
+                      onClick={() => pushSheet(obst ? { kind: 'obstacle-form', obstacleId: id } : { kind: 'issue', issueId: id })}
+                    >{name}</button>
+                    {canWrite && <button type="button" className="lk-x" onClick={() => removeDep(r.tab, id)} aria-label={remove} title={remove}><Icon name="close" size={13} /></button>}
+                  </div>
+                )
+              })}
+              {r.drafts.map((d) => (
+                <div key={d.tempId} className="lk-it">
+                  <span className="lk-new">{d.title}</span>
+                  <button type="button" className="lk-x" onClick={() => removeDraft(r.tab, d)} aria-label={remove} title={remove}><Icon name="close" size={13} /></button>
+                </div>
+              ))}
+              {canWrite && (
+                <div className="lk-add">
+                  <input
+                    className="lk-in"
+                    value={active ? depSearchQ : ''}
+                    onChange={(e) => { setDepTab(r.tab); setDepSearchQ(e.target.value); setDepSearchHl(0); setDepDropdownOpen(true) }}
+                    onKeyDown={active ? handleDepKeyDown : undefined}
+                    onFocus={() => {
+                      setDepSearchHl(0)
+                      if (!active) { setDepTab(r.tab); setDepSearchQ(''); setDepDropdownOpen(false) } else if (depSearchQ.trim()) setDepDropdownOpen(true)
+                    }}
+                    onBlur={() => setDepDropdownOpen(false)}
+                    placeholder={r.hint}
+                    aria-label={`${r.label}: adaugă`}
+                    autoComplete="off"
+                    autoCorrect="off"
+                  />
+                  {active && depDropdownOpen && depSearchQ.trim() && (
+                    // `preventDefault` ține focusul în câmp: alegi mai multe la rând.
+                    <div className="dep-dropdown" onMouseDown={(e) => e.preventDefault()}>
+                      {depFiltered.map((item, idx) => (
+                        <button key={item.id} type="button" className={`dep-dd-item${idx === depSearchHl ? ' hl' : ''}`} onClick={() => addCurrentDep(item.id)}>
+                          <span className="dep-dd-title">{item.title}</span>
+                          <span className="dep-dd-id">{displayIssueId(item.id)}</span>
+                        </button>
+                      ))}
+                      {depShowCreate && (
+                        <button type="button" className={`dep-dd-create${depSearchHl === depFiltered.length ? ' hl' : ''}`} onClick={() => createCurrentDraft(depSearchQ.trim())}>
+                          <span className="dep-dd-plus">+</span>
+                          Creează <strong>«{depSearchQ.trim()}»</strong> și leagă
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 
@@ -1749,124 +1780,7 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
               />
             )}
             {/* DEPS ZONE */}
-            {!depsOpen ? depsText : <div className="deps-zone">
-              <div className="deps-bar">
-                <button type="button" className="deps-done" onClick={() => setDepsOpen(false)}>Gata</button>
-                <button
-                  className={`dep-tab-btn ${depTab === 'necesita' ? 'on' : ''}`}
-                  onClick={() => { setDepTab('necesita'); setDepSearchQ(''); setDepDropdownOpen(false) }}
-                >
-                  <Icon name="back" size={13} /> Necesită{necCount > 0 && <span className="dep-tab-count">{necCount}</span>}
-                </button>
-                <button
-                  className={`dep-tab-btn ${depTab === 'permite' ? 'on' : ''}`}
-                  onClick={() => { setDepTab('permite'); setDepSearchQ(''); setDepDropdownOpen(false) }}
-                >
-                  <Icon name="forward" size={13} /> Permite{perCount > 0 && <span className="dep-tab-count">{perCount}</span>}
-                </button>
-                <button
-                  className={`dep-tab-btn ${depTab === 'obstacole' ? 'on' : ''}`}
-                  onClick={() => { setDepTab('obstacole'); setDepSearchQ(''); setDepDropdownOpen(false) }}
-                >
-                  <Icon name="obstacle" size={13} /> Obstacole
-                  {obstIds.length > 0 && <span className="dep-tab-count">{obstIds.length}</span>}
-                </button>
-                <div className="dep-search-wrap-rel">
-                  <div className="dep-search-field">
-                    <Icon name="search" size={13} className="dep-search-icon" />
-                    <input
-                      className="dep-search-input-sm"
-                      value={depSearchQ}
-                      onChange={(e) => { setDepSearchQ(e.target.value); setDepSearchHl(0); setDepDropdownOpen(true) }}
-                      onKeyDown={handleDepKeyDown}
-                      onFocus={() => { setDepSearchHl(0); if (depSearchQ.trim()) setDepDropdownOpen(true) }}
-                      onBlur={() => setTimeout(() => setDepDropdownOpen(false), 150)}
-                      placeholder={depTab === 'obstacole' ? 'Caută sau creează obstacol…' : 'Caută sau creează tichet…'}
-                      autoComplete="off"
-                      autoCorrect="off"
-                    />
-                  </div>
-
-                  {/* Floating dropdown — anchored under the search field */}
-                  {depDropdownOpen && depSearchQ.trim() && (
-                    <div className="dep-dropdown">
-                      {depFiltered.map((item, idx) => (
-                        <button
-                          key={item.id}
-                          className={`dep-dd-item${idx === depSearchHl ? ' hl' : ''}`}
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => addCurrentDep(item.id)}
-                        >
-                          <span className="dep-dd-ic">+</span>
-                          <span className="dep-dd-title">{item.title}</span>
-                          <span className="dep-dd-id">{displayIssueId(item.id)}</span>
-                        </button>
-                      ))}
-                      {depFiltered.length === 0 && !depShowCreate && (
-                        <div className="dep-dd-empty">{depTab === 'obstacole' ? 'Niciun obstacol găsit.' : 'Niciun tichet găsit.'}</div>
-                      )}
-                      {depShowCreate && (
-                        <button
-                          className={`dep-dd-create${depSearchHl === depFiltered.length ? ' hl' : ''}`}
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => createCurrentDraft(depSearchQ.trim())}
-                        >
-                          <span className="dep-dd-plus">+</span>
-                          Creează <strong>«{depSearchQ.trim()}»</strong> și leagă
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Dep cards grid */}
-              {totalCurrentCount > 0 ? (
-                <div
-                  className="dep-cards-grid"
-                  style={{ '--dep-cols': depCols(totalCurrentCount) } as React.CSSProperties}
-                >
-                  {currentRealIds.map((id) => {
-                    if (depTab === 'obstacole') {
-                      const obstacle = obstacles.find((o) => o.id === id)
-                      if (!obstacle) return null
-                      return (
-                        <div key={id} className="dep-card" data-vf={`dep:${id}`}>
-                          {/* Un obstacol scris chiar acum e gol — titlu și nimic altceva — deci
-                              corpul jetonului deschide direct foaia, ca „owner"/„stare" să fie o atingere. */}
-                          <button className="dep-card-body" onClick={() => pushSheet({ kind: 'obstacle-form', obstacleId: id })}>
-                            <span className="dep-card-id">{displayIssueId(id)}</span>
-                            <span className="dep-card-title">{obstacle.title}</span>
-                          </button>
-                          <button className="dep-card-x" onClick={() => removeCurrentDep(id)} aria-label="Scoate obstacolul"><Icon name="close" size={12} /></button>
-                        </div>
-                      )
-                    }
-                    const issue = byId[id]
-                    if (!issue) return null
-                    return (
-                      <div key={id} className="dep-card" data-vf={`dep:${id}`}>
-                        <button className="dep-card-body" onClick={() => pushSheet({ kind: 'issue', issueId: id })}>
-                          <span className="dep-card-id">{displayIssueId(id)}</span>
-                          <span className="dep-card-title">{issue.title}</span>
-                        </button>
-                        <button className="dep-card-x" onClick={() => removeCurrentDep(id)} aria-label="Scoate dependența"><Icon name="close" size={12} /></button>
-                      </div>
-                    )
-                  })}
-                  {currentDraftItems.map((d) => (
-                    <div key={d.tempId} className="dep-card dep-card--draft">
-                      <div className="dep-card-body">
-                        <span className="dep-card-id">nou</span>
-                        <span className="dep-card-title">{d.title}</span>
-                      </div>
-                      <button className="dep-card-x" onClick={() => removeCurrentDraft(d)} aria-label={depTab === 'obstacole' ? 'Scoate obstacolul' : 'Scoate dependența'}><Icon name="close" size={12} /></button>
-                    </div>
-                  ))}
-                </div>
-              ) : null /* Fără rândul gol punctat: Firul urcă (macheta `panel-thread`). */}
-
-            </div>}
+            {linksText}
 
           </div>
 

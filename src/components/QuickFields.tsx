@@ -138,7 +138,7 @@ export function QuickTitle({ date, text, onText, inputRef, placeholder, enterKey
         spellCheck={false}
         autoFocus={autoFocus}
         placeholder={placeholder}
-        aria-label="Titlul sarcinii"
+        aria-label="Titlul task-ului"
         onChange={(e) => { onText(e.target.value); setCaret(e.target.selectionStart) }}
         onSelect={syncCaret}
         onFocus={() => { syncCaret(); onFocus?.() }}
@@ -185,7 +185,7 @@ const growsByItself = typeof CSS !== 'undefined' && CSS.supports?.('field-sizing
  * content` face asta singur; unde lipsește (Firefox, Safari mai vechi),
  * înălțimea se ia din `scrollHeight` la fiecare schimbare.
  */
-export function QuickDesc({ value, onChange, textareaRef, onKeyDown, placeholder = 'Descriere', onFocus, onBlur, className = 'qa-desc', ariaLabel = 'Descrierea sarcinii', readOnly }: DescProps) {
+export function QuickDesc({ value, onChange, textareaRef, onKeyDown, placeholder = 'Descriere', onFocus, onBlur, className = 'qa-desc', ariaLabel = 'Descrierea task-ului', readOnly }: DescProps) {
   useLayoutEffect(() => {
     const el = textareaRef.current
     if (!el || growsByItself) return

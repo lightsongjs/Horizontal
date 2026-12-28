@@ -45,6 +45,11 @@ stiluri). Abaterile asumate față de machetă, cu poze: `design/redesign/abater
    („ieri", Restanțe) și ștergere** — două sensuri pe aceeași culoare făceau
    o sarcină urgentă să arate întârziată. Distinct și de `--star` (galben).
 
+### Cuvinte
+
+În interfață se spune **task**, nu „sarcină” (omul, 28 dec. 2026): „Task nou”,
+„task-uri”. Titlul implicit „Task fără titlu” e și în Kotlin, cu fixture comun.
+
 ### Raze, pe rol
 
 `--r-s` 8px butoane/jetoane · `--r-m` 12px rânduri/câmpuri/tichete ·
