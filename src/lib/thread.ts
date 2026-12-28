@@ -322,3 +322,38 @@ export function keepUnread(view: ThreadRowView, unreadAt: string | null): Thread
   if (view.kind !== 'read' || unreadAt === null) return view
   return Date.parse(view.at) === Date.parse(unreadAt) ? { ...view, kind: 'unread' } : view
 }
+
+/** Cine e așteptat să răspundă pe un tichet. `theirs` = eu aștept. */
+export interface Turn { kind: 'mine' | 'theirs'; who: string; initials: string; at: string; body: string; eventId: string; handoff: boolean }
+
+/**
+ * Al cui e rândul (macheta `design/tichet`): răspunde cine ține tichetul
+ * (responsabilul, altfel cine l-a creat), dacă ultimul lucru din fir e al
+ * altcuiva. Notele mutate din vechiul câmp n-au autor, deci nu întreabă nimic.
+ */
+export function turnOf(
+  events: readonly IssueEvent[],
+  issue: Pick<Issue, 'done' | 'assigneeId'> & { createdBy?: string | null },
+  assignees: readonly Assignee[],
+  myUserId: string,
+): Turn | null {
+  if (issue.done) return null
+  const spoken = events.filter((e) => e.authorId !== null)
+  const last = spoken[spoken.length - 1]
+  if (!last) return null
+  const holder = issue.assigneeId ? assignees.find((a) => a.id === issue.assigneeId) : null
+  const holderUser = issue.assigneeId ? holder?.userId ?? null : issue.createdBy ?? myUserId // fără creator = al meu, ca `isMine`
+  if (holderUser !== null && last.authorId === holderUser) return null
+  // „Trimite și pasează” scrie două evenimente; întrebarea e în comentariu.
+  const prev = spoken[spoken.length - 2]
+  const said = last.kind === 'comment' ? last : prev?.kind === 'comment' && prev.authorId === last.authorId ? prev : null
+  const base = { at: last.createdAt, body: said?.body ?? '', eventId: last.id, handoff: last.kind === 'handoff' }
+  if (holderUser === myUserId) {
+    const by = authorDisplay(last.authorId, assignees, myUserId)
+    return { kind: 'mine', who: by.name, initials: by.initials ?? '?', ...base }
+  }
+  if (last.authorId !== myUserId) return null
+  const name = holder?.name ?? authorDisplay(holderUser, assignees, myUserId).name
+  if (holderUser === null && !holder) return null
+  return { kind: 'theirs', who: name, initials: name.slice(0, 2).toUpperCase(), ...base }
+}

@@ -77,11 +77,8 @@ bifa, linkurile și „Arată tot" trec (`DESC_CONTROLS`). Pe textul întreg
 atingerea pune cursorul, ca înainte. Panoul lateral (mouse) e neschimbat. Fără înălțime fixă
 CodeMirror nu mai umple cutia, deci o atingere sub text o prinde cutia și
 cheamă `focusEnd()` (nou în `EditorHandle`). Foaia de tichet (`EditSheet`)
-folosește același `DescFold`: sub plafon umple foaia ca înainte. Primul în
-corpul formularului stă `SheetThreadRow` (`icon="toThread"`): un click derulează
-corpul la „nou"/Fir (`scrollTo` pe `.if-body`, nu `scrollIntoView`) și pune
-focusul pe `.thread` (`tabIndex=-1`), nu în casetă. Rândul gol punctat al
-dependențelor (`.dep-empty-row`) a ieșit.
+folosește același `DescFold`: sub plafon umple foaia ca înainte. Conversația stă
+sub descriere, iar caseta de răspuns e fixă la baza panoului (`fir-pasare.md`).
 
 ## Panoul dublu (split pane, două aplicații alăturate)
 

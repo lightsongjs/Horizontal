@@ -4,15 +4,21 @@
 
 ## Rândul de jetoane al formularului
 
-Între titlu și descriere, formularul complet (panou, modal, telefon) are UN
-rând de jetoane cu **numai ce e setat** (mockup: `design/form-compact/index.html`):
-scadența (fantoma „Dată” când lipsește — singura cu jeton gol), mementoul
-(doar peste o oră), repetarea, valul (ascuns cu un singur val), tema,
-persoana, urgentul, apoi agrafa și „+” (temă, persoană, urgent). Ce apare o
-decide `visibleChips`/`addMenuItems` (`src/lib/formChips.ts`, pur, cu teste).
-Rândul stă în `.sh-header`, deci nu se derulează, iar popoverele lui nu sunt
-tăiate de `overflow` al corpului.
+Macheta: `design/tichet/sablon.html` (28 dec. 2026). Sub bandă, primul în corp:
+scadența, persoana, sprintul (de la două), tema — **mereu la vedere**, stinse
+când lipsesc („Fără dată”, „Nimeni”, „Fără temă”). Omul: fără „+” pentru
+proprietăți, fără etichete („Când”, „Cine”), doar iconiță + valoare. Mementoul,
+seria și repetarea apar numai când sunt puse. Ordinea o dă `visibleChips`
+(`src/lib/formChips.ts`, pur, cu teste). **Urgentul e fulgerul de lângă titlu**
+(`.sh-bolt`), nu un jeton.
 
+- **Antetul e o bandă în culoarea proiectului**: ID, „⋯” (atașează, fixează,
+  copiază link, panou nou, mută, șterge), deschide mare, închide. Numele
+  proiectului NU se scrie (culoarea îl spune). „Salvează” apare numai când e
+  ceva de salvat.
+- **Legăturile se citesc ca text** („Vine după”, „Deblochează”, „Obstacole”);
+  editorul cu taburi apare la cerere (`depsOpen`). `data-vf="dep:…"` și
+  `.dep-card-body` rămân și pe text: de ele depinde inelul Vim.
 - **Un singur popover deschis** (`openPop` din `IssueForm`), în cochilia
   `ChipPop.tsx`: Esc ascultat în faza de CAPTURĂ cu `stopPropagation` (tiparul
   din `Lightbox`) închide doar popoverul și întoarce focusul pe jeton — altfel

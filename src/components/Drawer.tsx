@@ -19,6 +19,7 @@ interface Props {
   onPick(target: NavTarget): void
   onClose(): void
   onSettings(): void
+  onInfo(): void
   onNewProject(): void
   /** „+ Filtru" (fără id) și „Editează" din meniul unui filtru. */
   onFilterForm(id?: string): void
@@ -168,7 +169,7 @@ function PinTile({ label, glyph, on, onClick, onLong, drag, dragKey }: PinTilePr
  * ce nu e zilnic. Istoricul (Back îl închide) și navigarea stau în `App.tsx`;
  * aici e numai randare și meniul de fixare.
  */
-export function Drawer({ current, onPick, onClose, onSettings, onNewProject, onFilterForm }: Props) {
+export function Drawer({ current, onPick, onClose, onSettings, onInfo, onNewProject, onFilterForm }: Props) {
   const { projects, smartLists, inbox, openCountByProject, pins, movePins, assignees, myAssigneeId, savedFilters, filterCounts } = useHorizontal()
   const { session, isAdmin } = useAuth()
   const [menu, setMenu] = useState<MenuTarget | null>(null)
@@ -235,6 +236,9 @@ export function Drawer({ current, onPick, onClose, onSettings, onNewProject, onF
             {me && email && <span className="dr-email">{email}</span>}
             <BuildAge />
           </span>
+          <button type="button" className="dr-gear" onClick={onInfo} aria-label="Ajutor" title="Ajutor">
+            <Icon name="help" size={18} />
+          </button>
           <button type="button" className="dr-gear" onClick={onSettings} aria-label="Setări" title="Setări">
             <Icon name="settingsApp" size={19} />
           </button>

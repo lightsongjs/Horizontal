@@ -1,9 +1,9 @@
 import { createContext } from 'react'
 
 /**
- * Locul de la capătul rândului de taburi al proiectului (`ProjectDetail`).
- * Cu un singur val nu există bandă de valuri, iar Notițele și „⋯" urcă aici —
- * printr-un portal din vizualizare, fiindcă starea lor (arbore, selecție,
- * filtrul de om) e a vizualizării, nu a rândului de taburi.
+ * Locurile din antetul proiectului (`Header` din App): sprintul, lângă nume, și
+ * „⋯”, la capăt. Se umplu prin portal din vizualizare, fiindcă starea lor
+ * (arbore, selecție, filtrul de om) e a vizualizării, nu a antetului.
  */
-export const TabsSlot = createContext<HTMLElement | null>(null)
+export interface HeaderSlots { sprint: HTMLElement | null; tools: HTMLElement | null }
+export const TabsSlot = createContext<HeaderSlots>({ sprint: null, tools: null })

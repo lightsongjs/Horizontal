@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState, type RefObject } from 'react'
 import { useHorizontal } from '../store'
 import { useCanWriteFn, useMoveIssue } from '../hooks'
 import { errorMessage } from '../lib/errorMessage'
@@ -93,53 +93,23 @@ export function useMoveAction(issue: Issue, opts: { open: boolean; remount?: boo
  * nou (valul și tema copiate la montare ar fi mințit), iar ce n-ai salvat s-ar
  * pierde — aceeași plasă ca „Deschide mare".
  */
-export function MoveChip({ issue, dirty, narrow }: { issue: Issue; dirty: boolean; narrow: boolean }) {
-  const { projects } = useHorizontal()
-  const [open, setOpen] = useState(false)
-  const wrap = useRef<HTMLSpanElement>(null)
-  const btn = useRef<HTMLButtonElement>(null)
-  const { busy, error, pick } = useMoveAction(issue, { open: true, remount: true, onDone: () => setOpen(false) })
-  const project = projects.find((p) => p.id === issue.projectId)
-  if (!project) return null
+export function MovePop({ issue, dirty, narrow, anchor, rowRef, onClose }: {
+  issue: Issue; dirty: boolean; narrow: boolean
+  anchor: HTMLElement | null; rowRef: RefObject<HTMLElement | null>; onClose(): void
+}) {
+  const { busy, error, pick } = useMoveAction(issue, { open: true, remount: true, onDone: onClose })
   return (
-    <span className="sh-move" ref={wrap}>
-      <button
-        ref={btn}
-        type="button"
-        tabIndex={-1}
-        className={`sh-move-btn${open ? ' open' : ''}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={`Proiect: ${project.name}. Mută în alt proiect`}
-        title="Mută în alt proiect"
-        onClick={() => setOpen((v) => !v)}
-      >
-        <ProjectMark project={project} dot="t-dot" />
-        <span className="sh-move-t">{project.name}</span>
-        <Icon name="dropdown" size={12} />
-      </button>
-      {open && (
-        <ChipPop
-          anchor={btn.current}
-          rowRef={wrap}
-          sheet={narrow}
-          role="menu"
-          label="Mută în proiect"
-          className="mv-pop"
-          onClose={(returnFocus) => { setOpen(false); if (returnFocus) btn.current?.focus() }}
-        >
-          <p className="fc-h">Mută în proiect</p>
-          {dirty ? (
-            <p className="mv-why">Salvează întâi — mutarea nu ia cu ea ce n-ai salvat.</p>
-          ) : (
-            <>
-              {error && <p className="mv-why warn" role="alert">{error}</p>}
-              <MoveTargets issue={issue} variant="menu" busy={busy} onPick={(id) => void pick(id)} />
-            </>
-          )}
-        </ChipPop>
+    <ChipPop anchor={anchor} rowRef={rowRef} sheet={narrow} role="menu" label="Mută în proiect" align="end" className="mv-pop" onClose={(back) => { onClose(); if (back) anchor?.focus() }}>
+      <p className="fc-h">Mută în proiect</p>
+      {dirty ? (
+        <p className="mv-why">Salvează întâi — mutarea nu ia cu ea ce n-ai salvat.</p>
+      ) : (
+        <>
+          {error && <p className="mv-why warn" role="alert">{error}</p>}
+          <MoveTargets issue={issue} variant="menu" busy={busy} onPick={(id) => void pick(id)} />
+        </>
       )}
-    </span>
+    </ChipPop>
   )
 }
 

@@ -27,45 +27,27 @@ componentele `Wave*` —, ca nimic să nu se strice. Un text nou vizibil spune
   `--sprint` = `--wave`; comenzile vechi merg (`wave-create "Etichetă"` face
   încă un val cu cifră romană, fără dată).
 
-## Banda de valuri („Listă" și „Cards")
+## Sprintul din antet (28 dec. 2026, în locul benzii de valuri)
 
-Mockup aprobat: `design/wave-bar/index.html`. Un singur rând deasupra listei:
-`[Notițe N] [valurile] [+] [moduri ✕] … [⋯]` (`WaveTabs.tsx`, regulile pure
-în `src/lib/waveBar.ts`, cu teste).
+Macheta: `design/elegant/sablon.html`. Omul: antetul pe trei niveluri „nu arată
+a redesign”. Acum e UN rând: numele, `[Sprint ▾]`, vederile, „⋯”, „+ Sarcină”.
 
-- **Pastila arată ETICHETA** valului (`label`) și numărul de tichete
-  **deschise** (aceeași cifră ca grupurile de dedesubt; totalul cu bifate e în
-  tooltip). Pe inactive eticheta se taie la 16 caractere (`truncateLabel`),
-  activul se arată întreg; fără etichetă, „Val III". Cifra romană e **numele**
-  valului (`name`), nu poziția — foaia „Valuri" o arată, iar `nextWaveName`
-  continuă după cea mai mare cifră (după ștergerea lui I, nu dă „IX" de două ori).
-- **Laptop: banda e UN rând fix** (cerut de om, 2026-10-14: în coloana docată
-  se rupea pe trei rânduri). Ce nu încape intră în „Încă N ▾" (`ChipPop`,
-  ←/→ sau ↑/↓ + Enter, Esc înapoi pe pastilă). Regula e `fitPills`
-  (`waveBar.ts`): pastilele încap în ordine, iar valul activ e mereu pe rând —
-  dacă ar cădea în meniu, ia locul ultimei vizibile. Notițele, „+" și modurile
-  nu intră niciodată în meniu. Lățimile vin dintr-un strat ascuns
-  (`.wb-measure`), NU de pe rând: acolo, strâmtorate, activul (apoi Notițele și
-  modurile) cedează cu „…", iar o lățime cedată ar fi lăsat loc unei pastile în
-  plus. Recalcul în `useLayoutEffect` la fiecare randare (starea se schimbă doar
-  dacă s-a schimbat împărțirea) + `ResizeObserver` pe rând și pe strat (fereastra,
-  panoul, mărimea textului, fontul). `test:layout` rulează `fitPills` real
-  (esbuild) la 465px și 1100px.
-- **Sub 900px banda derulează** orizontal, cu
-  estompare la capătul spre care mai sunt valuri și valul activ adus în cadru
-  (prin `scrollLeft`, nu `scrollIntoView`, care ar derula și pagina). „⋯" stă
-  în afara derulării. Glisarea sertarului din margine NU pornește de pe bandă
-  (`onBand` în `App.tsx`) — `test:nav` verifică.
-- **Un singur val de livrare (sau niciunul): fără bandă.** Notițele și „⋯"
-  urcă la capătul rândului de taburi printr-un portal (`TabsSlot`, pus de
-  `ProjectDetail`); acolo Notițele sunt comutator (a doua atingere te întoarce
-  pe val). Fără niciun val, lista arată „Primul val" (`NoWaves`).
-- **„⋯ Vizualizare"** (`ChipPop`, `align="end"`; foaie de jos pe telefon):
-  Arbore (T), Ascunde bifatele, Selectează (S), „Al cui" (doar în „Listă",
-  aceeași poartă dublă ca înainte), Val nou… (doar fără bandă), Gestionează
-  valurile… (V). Un mod pornit apare în bandă ca jeton cu ✕, iar „⋯" are punct.
-- **Foaia „Valuri"** (`WaveManager.tsx`): din „+", apăsare lungă / dublu-click
-  pe pastilă (cu eticheta ei sub cursor), „⋯" sau V. Redenumire pe loc,
+- **`Header` ține două locuri goale** (`#hd-nav`, `#hd-tools`); `ProjectDetail`
+  pune în primul vederile (portal), iar `WaveTabs` pune sprintul (`TabsSlot`)
+  și „⋯”. Starea modurilor e a vizualizării, de-aia e portal, nu prop.
+- **`SprintMenu`** (`WaveTabs.tsx`): Notițele, sprinturile cu numărul de
+  deschise, „Sprint nou…”, „Gestionează sprinturile…” (V). Apare și cu un
+  singur sprint (altfel n-ai de unde face al doilea). Pastilele, „Încă N” și
+  măsurarea lor (`fitPills`) au ieșit.
+- **„⋯” (`ProjectMenu`)** e în toate vederile: Arbore (T), Ascunde bifatele,
+  Selectează (S), „Al cui” (în Listă/Cards), Setările proiectului. Un mod
+  pornit apare lângă sprint ca jeton cu ✕.
+- **Telefon**: vederile au rândul lor în bandă și derulează; sertarul NU
+  pornește de pe el (`onBand` în `App.tsx`, `test:nav` verifică).
+- Pe laptop căutarea, reîncărcarea și ajutorul nu mai stau în antet: căutarea e
+  prima în bara laterală, restul în „⋯” de lângă „Setări”. Cu bara strânsă
+  revin în antet, altfel n-ar fi nicăieri.
+- **Foaia „Valuri"** (`WaveManager.tsx`): din meniul sprintului sau V. Redenumire pe loc,
   ordinea prin tragere de mâner sau ↑/↓ (`moveWave` → `reorderWaves`, scrie
   doar `position`-urile schimbate, optimist, revine la eșec — fără migrare).
   Ștergerea unui val cu tichete rămâne refuzată.

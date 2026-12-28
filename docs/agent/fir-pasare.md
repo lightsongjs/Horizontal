@@ -2,6 +2,19 @@
 
 > Mutat din `CLAUDE.md` (2026-11-04), neschimbat.
 
+## Cine așteaptă pe cine (28 dec. 2026)
+
+Banda de deasupra casetei de răspuns („Ana așteaptă răspunsul tău”), regula
+`turnOf` în `src/lib/thread.ts` (pur, cu teste): răspunde cine ține tichetul
+(responsabilul, altfel creatorul), dacă ultimul lucru din fir e al altcuiva.
+Creator necunoscut = al meu, ca `isMine`. Tichet gata sau notă migrată → nimic. Când e rândul
+celuilalt, scrie potolit „Aștepți răspunsul lui X”. ✕ o ascunde până la
+următorul mesaj (`localStorage`, pe dispozitiv).
+
+Mesajele sunt bule: ale celorlalți în culoarea proiectului, ale mele gri, la
+dreapta, cu separator de zi. Aplicația încă nu știe cine e client, deci toți
+ceilalți arată la fel.
+
 ## Firul și pasarea
 
 Regula centrală, de care depinde tot restul: `assignee_id` gol înseamnă „al

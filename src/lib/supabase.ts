@@ -33,9 +33,42 @@ function dropForeignSessions(url: string): void {
 }
 if (supabaseUrl) dropForeignSessions(supabaseUrl)
 
+/**
+ * Un token refuzat de server deși după ceas e încă bun: sesiunea a fost
+ * închisă din altă parte (parolă nouă, bază nouă). Fără asta, aplicația arăta
+ * „JWT expired” până la o oră. O singură reînnoire pentru toate cererile
+ * căzute deodată; dacă și ea e refuzată, sesiunea se închide aici (supabase-js nu
+ * o face singur) și apare logarea.
+ */
+let renewing: Promise<string | null> | null = null
+async function renew(): Promise<string | null> {
+  if (!supabase) return null
+  try {
+    const { data, error } = await supabase.auth.refreshSession()
+    // Numai un refuz limpede închide sesiunea; o pană de rețea nu deloghează.
+    if (error?.code === 'refresh_token_not_found') await supabase.auth.signOut({ scope: 'local' })
+    return data.session?.access_token ?? null
+  } catch {
+    return null
+  }
+}
+
+async function fetchRenewing(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const res = await fetch(input, init)
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+  const sent = new Headers(init?.headers).get('Authorization')
+  if (res.status !== 401 || !supabase || !sent || url.includes('/auth/v1/')) return res
+  renewing ??= renew().finally(() => { renewing = null })
+  const token = await renewing
+  if (!token || typeof input !== 'string') return res
+  const headers = new Headers(init?.headers)
+  headers.set('Authorization', `Bearer ${token}`)
+  return fetch(input, { ...init, headers })
+}
+
 /** Null în modul local (`VITE_DATA_SOURCE` ≠ `supabase`). */
 export const supabase: SupabaseClient | null =
-  supabaseUrl && supabaseAnonKey ? withoutReadRetries(createClient(supabaseUrl, supabaseAnonKey)) : null
+  supabaseUrl && supabaseAnonKey ? withoutReadRetries(createClient(supabaseUrl, supabaseAnonKey, { global: { fetch: fetchRenewing } })) : null
 
 export function requireSupabase(): SupabaseClient {
   if (!supabase) {

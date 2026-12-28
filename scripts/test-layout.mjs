@@ -180,164 +180,43 @@ for (const width of PHONE_WIDTHS) {
 }
 
 /**
- * Banda de valuri (`WaveTabs.tsx`): [Notițe] [valuri] [+] [moduri ✕] … [⋯].
- * Pe telefon derulează orizontal în interiorul ei; pagina nu are voie să
- * crească, iar „⋯" stă în afara derulării, deci trebuie să fie întreg pe
- * ecran la orice lățime. Pe desktop banda e un singur rând (mai jos). Cu un
- * singur val, Notițele și „⋯" urcă în rândul de taburi (`.tabs-tools`) —
- * la 320px rândul acela nu are voie să iasă din ecran.
- * Datele sunt MateCuSens (etichete lungi) plus două jetoane de mod.
+ * Antetul proiectului (`Header` + `ProjectDetail` + `WaveTabs`): numele,
+ * sprintul, vederile, „⋯” și „+ Sarcină”. Pe desktop un singur rând; pe
+ * telefon vederile au rândul lor și derulează în el. Sprintul se taie, „⋯”
+ * și butonul nu ies niciodată din ecran.
  */
-const PILLS = [
-  ['MVP', 12], ['Extindere clase 7,8,12', 88, true], ['Discutie cu Mih…', 7], ['matecusens.ro', 11],
-  ['2026-09-17', 2], ['Val VI', 0], ['Campuri aditiona…', 2], ['Cost Unitar', 1],
-]
-const waveBand = () => `
-<div class="wave-band">
-  <div class="wb-pills" role="tablist">
-    <button class="wb-pill wb-scratch" role="tab"><svg width="16" height="16"></svg><span class="n">3</span></button>
-    <span class="wb-sep"></span>
-    ${PILLS.map(([l, n, on]) => `<button class="wb-pill${on ? ' on' : ''}" role="tab"><span class="lb">${l}</span><span class="n">${n}</span></button>`).join('')}
-    <button class="wb-pill wb-add"><svg width="16" height="16"></svg></button>
-    <button class="wb-mode"><span>Fără bifate</span><span class="x"><svg width="12" height="12"></svg></span></button>
-    <button class="wb-mode"><span>Nepasate</span><span class="x"><svg width="12" height="12"></svg></span></button>
-  </div>
-  <span class="wb-more-wrap"><button class="wb-more"><svg width="18" height="18"></svg><span class="dot"></span></button></span>
-</div>`
-const tabsRow = (tools) => `
-<div class="tabs">
-  <button class="tab on">Listă</button><button class="tab">Cards</button><button class="tab">Hartă</button><button class="tab">Teme</button>
-  <span class="tabs-tools">${tools}</span>
-</div>`
-const SOLO_TOOLS = `<span class="wb-tools"><button class="wb-pill wb-scratch"><svg width="16" height="16"></svg><span class="n">13</span></button><span class="wb-more-wrap"><button class="wb-more"><svg width="18" height="18"></svg></button></span></span>`
-
-console.log('Banda de valuri (Listă / Cards):')
-for (const width of PHONE_WIDTHS) {
+const projHead = (name) => `
+<header class="band" style="--pc:#1f8f5f"><button class="header-drawer-btn"><svg width="20" height="20"></svg></button>
+  <div class="htxt"><div class="hd-title"><div class="logo">MC</div><h1>${name}</h1></div></div>
+  <div id="hd-nav"><div class="tabs"><span class="tabs-sprint"><span class="sprint"><button class="sprint-btn"><span class="sprint-t">Extindere clase 7, 8, 12 și încă ceva</span><svg width="14" height="14"></svg></button></span></span>
+    <button class="tab on">Listă</button><button class="tab">Cards</button><button class="tab">Hartă</button><button class="tab">Teme</button></div></div>
+  <button class="header-search-btn"><svg width="20" height="20"></svg></button>
+  <div id="hd-tools"><span class="wb-more-wrap"><button class="wb-more"><svg width="18" height="18"></svg></button></span></div>
+  <button class="header-new-btn"><svg width="16" height="16"></svg>Sarcină</button></header>`
+console.log('Antetul proiectului:')
+for (const width of [...PHONE_WIDTHS, 1000, 1440]) {
+  const phone = width < 900
   const page = await browser.newPage({ viewport: { width, height: 900 } })
-  await page.setContent(`<style>${CSS}</style><div class="view"><div class="panel">${waveBand()}</div></div>`)
+  await page.setContent(`<style>${CSS}</style>${projHead(phone ? 'Aplicație Turism și încă ceva' : 'MateCuSens')}`)
+  await page.evaluate((phone) => { if (phone) document.documentElement.dataset.narrow = ''; else { delete document.documentElement.dataset.narrow; document.documentElement.dataset.wide = '' } }, phone)
   const m = await page.evaluate(() => {
-    const pills = document.querySelector('.wb-pills')
-    const more = document.querySelector('.wb-more').getBoundingClientRect()
-    const add = getComputedStyle(document.querySelector('.wb-add'))
-    const pill = document.querySelector('.wb-pill:not(.on)')
-    const ps = getComputedStyle(pill)
+    const r = (s) => document.querySelector(s).getBoundingClientRect()
+    const mid = (s) => Math.round(r(s).top + r(s).height / 2)
+    const h1 = document.querySelector('h1')
     return {
-      doc: document.documentElement.scrollWidth,
-      moreL: Math.round(more.left), moreR: Math.round(more.right), moreW: Math.round(more.width),
-      scrolls: pills.scrollWidth > pills.clientWidth,
-      overflowX: getComputedStyle(pills).overflowX,
-      wraps: getComputedStyle(pills).flexWrap,
-      pillH: Math.round(pill.getBoundingClientRect().height),
-      pillVisible: ps.backgroundColor !== 'rgba(0, 0, 0, 0)' || ps.boxShadow !== 'none',
-      addVisible: add.outlineStyle !== 'none' || add.backgroundColor !== 'rgba(0, 0, 0, 0)',
+      doc: document.documentElement.scrollWidth, moreR: Math.round(r('.wb-more').right), moreW: Math.round(r('.wb-more').width),
+      newR: Math.round(r('.header-new-btn').right), nameW: Math.round(r('h1').width), nameCut: h1.scrollWidth > h1.clientWidth + 1,
+      rows: new Set(['h1', '.sprint-btn', '.tab.on', '.wb-more'].map((s) => Math.round(mid(s) / 8))).size,
+      tabsBelow: r('.tabs').top >= r('h1').bottom - 1,
+      tabsW: [...document.querySelectorAll('.tab')].every((t) => t.scrollWidth <= t.clientWidth + 1),
     }
   })
   await page.close()
   check(`pagina nu se lățește @${width}px`, m.doc <= width, `scrollWidth=${m.doc}px`)
-  check(`„⋯" întreg pe ecran @${width}px`, m.moreL >= 0 && m.moreR <= width && m.moreW >= 30, `${m.moreL}–${m.moreR}px`)
-  check(`banda derulează, nu se rupe @${width}px`, m.scrolls && m.overflowX === 'auto' && m.wraps === 'nowrap', `overflow-x: ${m.overflowX}, wrap: ${m.wraps}`)
-  check(`pastilă atingibilă și vizibilă @${width}px`, m.pillH >= 30 && m.pillVisible, `${m.pillH}px, vizibilă=${m.pillVisible}`)
-  check(`„+" vizibil @${width}px`, m.addVisible, m.addVisible ? 'contur punctat' : 'INVIZIBIL')
-}
-
-for (const width of PHONE_WIDTHS) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } })
-  await page.setContent(`<style>${CSS}</style><div class="view">${tabsRow(SOLO_TOOLS)}</div>`)
-  const m = await page.evaluate(() => {
-    const tools = document.querySelector('.tabs-tools').getBoundingClientRect()
-    const tabs = [...document.querySelectorAll('.tab')].map((t) => t.getBoundingClientRect())
-    return {
-      doc: document.documentElement.scrollWidth,
-      toolsR: Math.round(tools.right),
-      // Calcă peste un tab doar dacă stă pe același rând cu el.
-      overlap: tabs.some((t) => t.right > tools.left + 0.5 && t.bottom > tools.top + 0.5 && t.top < tools.bottom - 0.5),
-      oneLine: new Set(tabs.map((t) => Math.round(t.top))).size === 1,
-    }
-  })
-  await page.close()
-  // Cu text mărit (TEXT_SCALE) uneltele au voie să cadă pe rândul următor —
-  // dar nu să iasă din ecran sau să calce peste un tab.
-  const lineOk = m.oneLine || Boolean(process.env.TEXT_SCALE)
-  check(`un singur val: Notițe + „⋯" în rândul de taburi @${width}px`, m.doc <= width && m.toolsR <= width && !m.overlap && lineOk,
-    `dreapta=${m.toolsR}px, suprapus=${m.overlap}, un rând=${m.oneLine}`)
-}
-
-// Desktop: banda e UN rând fix. Ce nu încape intră în „Încă N" după regula
-// reală (`fitPills`, împachetată din `src/lib/waveBar.ts`), cu lățimile măsurate
-// în stratul ascuns ca în `WaveTabs.tsx`. Coloana docată (~465px lângă panou)
-// și o listă largă (1100px); plus valul activ dincolo de tăietură.
-const { outputFiles: [fitBundle] } = await esbuild.build({
-  entryPoints: [fileURLToPath(new URL('../src/lib/waveBar.ts', import.meta.url))],
-  bundle: true, write: false, format: 'iife', globalName: 'waveBar',
-})
-const deskBand = (activeIdx) => {
-  const pill = ([l, n], i) => `<button class="wb-pill${i === activeIdx ? ' on' : ''}" role="tab" data-wave="${i}"><span class="lb">${l}</span><span class="n">${n}</span></button>`
-  return `
-<div class="wave-band">
-  <div class="wb-pills" role="tablist">
-    <button class="wb-pill wb-scratch" role="tab"><svg width="16" height="16"></svg><span class="lb">Notițe</span><span class="n">3</span></button>
-    <span class="wb-sep"></span>
-    ${PILLS.map(pill).join('')}
-    <button class="wb-pill wb-add"><svg width="16" height="16"></svg></button>
-    <button class="wb-mode"><span>Nepasate</span><span class="x"><svg width="12" height="12"></svg></span></button>
-  </div>
-  <span class="wb-more-wrap"><button class="wb-more"><svg width="18" height="18"></svg></button></span>
-  <div class="wb-measure"><div class="wb-measure-row">
-    <span class="wb-measure-fixed">
-      <button class="wb-pill wb-scratch" role="tab"><svg width="16" height="16"></svg><span class="lb">Notițe</span><span class="n">3</span></button>
-      <span class="wb-sep"></span>
-      <button class="wb-pill wb-add"><svg width="16" height="16"></svg></button>
-      <button class="wb-mode"><span>Nepasate</span><span class="x"><svg width="12" height="12"></svg></span></button>
-    </span>
-    ${PILLS.map((p, i) => pill(p, i).replace('data-wave', 'data-mwave')).join('')}
-    <button class="wb-pill wb-over"><span class="lb">Încă ${PILLS.length}</span><svg width="14" height="14"></svg></button>
-  </div></div>
-</div>`
-}
-for (const [width, activeIdx] of [[465, 1], [1100, 1], [465, PILLS.length - 1]]) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
-  await page.setContent(`<style>${CSS}</style><div style="width:${width}px"><div class="panel">${deskBand(activeIdx)}</div></div>`)
-  await page.addScriptTag({ content: fitBundle.text })
-  const m = await page.evaluate((activeIdx) => {
-    // Același calcul ca `fitRef` din `WaveTabs.tsx`.
-    const row = document.querySelector('.wb-pills')
-    const cs = getComputedStyle(row)
-    const gap = parseFloat(cs.columnGap) || 0
-    const inner = row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
-    const outer = (el) => { const c = getComputedStyle(el); return el.getBoundingClientRect().width + parseFloat(c.marginLeft) + parseFloat(c.marginRight) }
-    let fixed = 0
-    for (const el of document.querySelectorAll('.wb-measure-fixed > *')) fixed += outer(el) + gap
-    const widths = [...document.querySelectorAll('[data-mwave]')].map((e) => outer(e) + gap)
-    const overW = outer(document.querySelector('.wb-measure .wb-over')) + gap
-    const fit = window.waveBar.fitPills(widths, inner + gap - fixed + 0.5, activeIdx, overW)
-    const pills = [...row.querySelectorAll('[data-wave]')]
-    pills.forEach((p, i) => { if (!fit.shown.includes(i)) p.remove() })
-    if (fit.overflow.length) {
-      const last = row.querySelectorAll('[data-wave]')
-      last[last.length - 1].insertAdjacentHTML('afterend',
-        `<span class="wb-over-wrap"><button class="wb-pill wb-over"><span class="lb">Încă ${fit.overflow.length}</span><svg width="14" height="14"></svg></button></span>`)
-    }
-    const band = document.querySelector('.wave-band').getBoundingClientRect()
-    const items = [...row.children].map((e) => e.getBoundingClientRect())
-    const rb = row.getBoundingClientRect()
-    return {
-      shown: fit.shown.length, over: fit.overflow.length,
-      activeShown: fit.shown.includes(activeIdx),
-      // Cât a cedat activul față de lățimea lui firească (0 = întreg).
-      squeezed: Math.round(document.querySelector(`[data-mwave="${activeIdx}"]`).getBoundingClientRect().width - row.querySelector('.wb-pill.on[data-wave]').getBoundingClientRect().width),
-      rows: new Set(items.map((r) => Math.round(r.top + r.height / 2))).size,
-      bandH: Math.round(band.height),
-      inside: items.every((r) => r.left >= rb.left - 0.5 && r.right <= rb.right + 0.5),
-      overflow: Math.round(row.scrollWidth - row.clientWidth),
-      doc: document.documentElement.scrollWidth,
-    }
-  }, activeIdx)
-  await page.close()
-  const tag = `${width}px, activ #${activeIdx}`
-  check(`desktop (${tag}): banda pe un singur rând`, m.rows === 1 && m.bandH <= 52, `${m.rows} rând(uri), ${m.bandH}px, ${m.shown} pe rând + ${m.over} în „Încă"`)
-  check(`desktop (${tag}): nimic tăiat sau în afara benzii`, m.inside && m.overflow <= 0 && m.doc <= 1280, `overflow=${m.overflow}px`)
-  check(`desktop (${tag}): valul activ pe rând`, m.activeShown, m.activeShown ? `vizibil, cedat ${m.squeezed}px` : 'ÎN MENIU')
-  if (m.shown > 1) check(`desktop (${tag}): activul întreg când încape`, m.squeezed <= 0, `cedat ${m.squeezed}px`)
+  check(`„⋯" întreg pe ecran @${width}px`, m.moreR <= width && m.moreW >= 30 && m.newR <= width, `dreapta=${m.moreR}px`)
+  check(`vederile netăiate @${width}px`, m.tabsW, 'întregi')
+  if (phone) check(`vederile pe rândul lor @${width}px`, m.tabsBelow && m.nameW > 60, `nume ${m.nameW}px`)
+  else check(`un singur rând, numele întreg @${width}px`, !m.nameCut && m.rows <= 2 && !m.tabsBelow, `nume ${m.nameW}px`)
 }
 
 /**
@@ -410,7 +289,6 @@ const chipRow = (pop = '') => `
   ${CHIP('', `${SVG}Scratchpad`)}
   ${CHIP('', '<span class="fc-dot" style="background:#7C3AED"></span><span class="fc-chip-t">Raportare lunară</span>')}
   ${CHIP('who', '<span class="fc-av">AL</span><span class="fc-chip-t">Alexandru Popescu</span>')}
-  ${CHIP('urgent', `${SVG}Urgent`)}
   ${CHIP('icon', '<svg width="16" height="16"></svg>')}
   ${CHIP('icon', '<svg width="16" height="16"></svg>')}
   ${pop}
@@ -441,10 +319,8 @@ const formHead = (pop = '') => `
     <span class="sh-break"></span>
     <button class="sh-check"><span class="ck"></span></button>
     <span class="sh-title-wrap"><textarea class="sh-title-input" rows="1">Adresă email proiect</textarea></span>
-    ${chipRow(pop)}
-    <button class="sh-save">^</button>
   </div>
-  <div class="sheet-scroll if-body"><div class="form-cols"><div class="form-col form-col-desc">desc</div></div></div>`
+  <div class="sheet-scroll if-body"><div class="form-cols"><div class="form-col form-col-desc">${chipRow(pop)}desc</div></div></div>`
 
 /** Măsurătorile comune: nimic nu iese din rând; jetoanele rămân jetoane. */
 const measureRow = () => {
@@ -460,10 +336,8 @@ const measureRow = () => {
     crushed: crushed.length,
     lowest: Math.round(Math.min(...chips.map((c) => r(c).height))),
     docOverflow: document.documentElement.scrollWidth - innerWidth,
-    // Aliniat cu textul titlului, nu cu bifa.
-    alignGap: Math.round(r(chips[0]).left - r(document.querySelector('.sh-title-wrap')).left),
-    // Pe telefon rândul pornește de sub bifă (ca foaia de tichet), nu de sub titlu.
-    checkGap: Math.round(r(chips[0]).left - r(document.querySelector('.sh-check .ck') ?? document.querySelector('.sh-title-wrap')).left),
+    // Iconița primei proprietăți stă sub ID, pe marginea textului (jetonul are 8px în jurul ei).
+    edgeGap: Math.round(r(chips[0]).left + 8 - r(document.querySelector('.sh-id')).left),
   }
 }
 
@@ -476,7 +350,7 @@ for (const width of PHONE_WIDTHS) {
   check(`rândul nu iese din foaie @${width}px`, m.overflow <= 0 && m.out === 0 && m.docOverflow <= 0, `${m.overflow}px, ${m.out} jetoane afară, pagina +${m.docOverflow}px`)
   check(`jetoane nestrivite @${width}px`, m.crushed === 0, `${m.crushed} sub 28px`)
   check(`jetoane atingibile @${width}px`, m.lowest >= 30, `cel mai scund ${m.lowest}px`)
-  check(`aliniat cu bifa @${width}px`, Math.abs(m.checkGap) <= 1, `${m.checkGap}px față de bifă`)
+  check(`aliniat cu marginea textului @${width}px`, Math.abs(m.edgeGap) <= 2, `${m.edgeGap}px`)
 }
 
 console.log('\nRândul de jetoane în panoul lateral (~500px):')
@@ -501,7 +375,7 @@ console.log('\nRândul de jetoane în panoul lateral (~500px):')
   check('panoul are lățimea de panou', m.paneW >= 440 && m.paneW <= 620, `${m.paneW}px`)
   check('rândul nu iese din panou', row.overflow <= 0 && row.out === 0, `${row.overflow}px, ${row.out} jetoane afară`)
   check('jetoane nestrivite în panou', row.crushed === 0, `${row.crushed} sub 28px`)
-  check('aliniat cu titlul în panou', Math.abs(row.alignGap) <= 1, `${row.alignGap}px`)
+  check('aliniat cu marginea textului în panou', Math.abs(row.edgeGap) <= 2, `${row.edgeGap}px`)
   check('popoverul datei încape în panou', m.popOut <= 0 && m.popOverflow <= 0, `${m.popOut}px peste panou, ${m.popOverflow}px în el`)
   check('butoanele de zi și oră încap în popover', m.dueOut <= 0, `${m.dueOut}px peste`)
   check('etichetele zilei și orei întregi în popover', m.cut === 0, `${m.cut} tăiate`)
@@ -549,7 +423,9 @@ const LONG = 'Cont Supabase cu politici RLS conștiente de membership și rotaț
 const titleHead = (title) => `
 <div class="sheet card" style="width:100%">
   <div class="sh-header">
+    <span class="sh-gap"></span>
     <button class="sh-close">x</button>
+    <span class="sh-break"></span>
     <span class="sh-title-wrap">
       <span class="sh-title-mirror" aria-hidden="true"><span>${title}</span></span>
       <textarea class="sh-title-input" rows="1" style="height:auto">${title}</textarea>
@@ -578,7 +454,7 @@ for (const width of PHONE_WIDTHS) {
       lines: Math.round(ta.scrollHeight / 26),
       clipped: ta.scrollHeight - Math.round(r(ta).height) > 1,
       mirrorGap: Math.abs(mirror.scrollHeight - ta.scrollHeight),
-      saveOnFirstLine: r(save).top - r(head).top <= 8,
+      saveOnFirstLine: r(save).top - r(head).top <= 10,
     }
   })
   await page.close()
@@ -846,7 +722,8 @@ for (const width of PHONE_WIDTHS) {
       w: Math.round(chip.width), h: Math.round(chip.height),
       scrolls: row.scrollWidth > row.clientWidth,
       sheetOverflow: sheet.scrollWidth - sheet.clientWidth,
-      aligned: Math.abs(row.getBoundingClientRect().left - title.left) < 1,
+      // Pe marginea textului foii, ca descrierea (nu indentate după bifă).
+      aligned: Math.abs(row.getBoundingClientRect().left - 18) < 1,
       markH: Math.round(mark.height),
     }
   })
@@ -1192,55 +1069,39 @@ for (const width of PHONE_WIDTHS) {
 }
 
 /**
- * Rândul de fir din foaia de tichet (`SheetThreadRow`): sub 430px nu iese din
- * foaie, necititul ține corpul pe EXACT 2 rânduri (un comentariu lung nu
- * împinge descrierea în jos), cititul pe unul singur, iar numărul + › rămân
- * întregi lângă un autor lung.
+ * Foaia de tichet (`EditSheet`): bandă, corp care derulează, casetă fixă jos.
+ * Un titlu lung și un comentariu lung nu împing caseta de răspuns afară.
  */
-const LONG_BODY = 'Poți verifica pe staging cu clientul de test? Eu am văzut că TaxPointDate lipsește la facturile parțial încasate, iar exportul pică.'
-const threadRow = (kind, who) => `
-<button type="button" class="es-thread ${kind}" id="tr-${kind}">
-  <span class="es-thread-av">IS</span>
-  <span class="es-thread-tx">
-    <span class="es-thread-who"><span class="es-thread-name">${who}</span><span class="es-thread-t">2 h</span>${kind === 'unread' ? '<span class="es-thread-new">nou</span>' : ''}</span>
-    <span class="es-thread-body">${LONG_BODY}</span>
-  </span>
-  <span class="es-thread-n"><svg width="14" height="14"></svg>17<svg width="15" height="15"></svg></span>
-</button>`
-const threadSheet = () => `
-<div class="kb-sheet edit-sheet" style="animation:none"><div class="qs-form">
-  ${threadRow('unread', 'Ți l-a pasat Ionuț-Alexandru Constantinescu')}
-  ${threadRow('read', 'Ionuț-Alexandru Constantinescu → Ana-Maria')}
-</div></div>`
-console.log('\nRândul de fir din foaia de tichet:')
+const LONG_BODY = 'Poți verifica pe staging cu clientul de test? Eu am văzut că TaxPointDate lipsește la facturile parțial încasate, iar exportul pică. '
+const ticketSheet = () => `
+<div class="kb-sheet edit-sheet" style="animation:none">
+  <div class="kb-grab"></div>
+  <div class="es-band" style="--pc:#1f8f5f"><div class="es-meta"><span>TUR-128</span><button class="es-more"><svg width="19" height="19"></svg></button><button class="es-more es-close"><svg width="18" height="18"></svg></button></div>
+    <div class="es-head"><button class="es-check"><span class="ck"></span></button><span class="es-title-wrap"><span class="es-title-mirror">${LONG_BODY}</span><textarea class="es-title" rows="1">${LONG_BODY}</textarea></span><button class="es-bolt qs-urgent"><svg width="19" height="19"></svg></button></div></div>
+  <div class="qs-form"><div class="qs-bar"><button class="qs-due on"><svg width="15" height="15"></svg><span class="qs-due-t">Mie 07/10</span></button><button class="es-prop"><svg width="16" height="16"></svg><span>Ionuț-Alexandru Constantinescu</span></button></div>
+    <div class="thread"><div class="thread-events">${`<div class="thread-comment"><span class="thread-avatar">AN</span><div class="thread-comment-body"><div class="thread-comment-card">${LONG_BODY}</div></div></div>`.repeat(8)}</div></div></div>
+  <div class="sh-foot"><div class="turn mine"><span class="turn-av">AN</span><button class="turn-t"><span><b>Ana așteaptă răspunsul tău</b> 40 min</span><q>${LONG_BODY.repeat(3)}</q></button><button class="turn-x"><svg width="15" height="15"></svg></button></div>
+    <div class="thread-compose"><textarea class="thread-textarea" rows="1" placeholder="Scrie un răspuns…"></textarea></div></div>
+</div>`
+console.log('\nFoaia de tichet (bandă, conversație, răspuns):')
 for (const width of PHONE_WIDTHS) {
   const page = await browser.newPage({ viewport: { width, height: 844 } })
-  await page.setContent(`<style>${CSS}</style>${threadSheet()}`)
+  await page.setContent(`<style>${CSS}</style>${ticketSheet()}`)
   const m = await page.evaluate(() => {
-    const sheet = document.querySelector('.kb-sheet')
-    const one = (kind) => {
-      const row = document.getElementById(`tr-${kind}`)
-      const r = row.getBoundingClientRect()
-      const body = row.querySelector('.es-thread-body')
-      const lh = parseFloat(getComputedStyle(body).lineHeight)
-      const n = row.querySelector('.es-thread-n')
-      const nr = n.getBoundingClientRect()
-      return {
-        overflow: Math.round(row.scrollWidth - row.clientWidth),
-        right: Math.round(r.right),
-        lines: Math.round(body.getBoundingClientRect().height / lh),
-        nInside: nr.right <= r.right + 0.5 && nr.width > 0,
-        nClipped: n.scrollWidth > n.clientWidth + 1,
-        h: Math.round(r.height),
-      }
+    const r = (s) => document.querySelector(s).getBoundingClientRect()
+    const sheet = document.querySelector('.kb-sheet'); const form = document.querySelector('.qs-form')
+    const q = document.querySelector('.turn q')
+    return {
+      overflow: Math.max(sheet.scrollWidth - sheet.clientWidth, form.scrollWidth - form.clientWidth),
+      footB: Math.round(r('.thread-compose').bottom), scrolls: form.scrollHeight > form.clientHeight, formH: Math.round(r('.qs-form').height),
+      inputW: Math.round(r('.thread-textarea').width), more: Math.round(r('.es-more').width), lines: Math.round(q.getBoundingClientRect().height / (parseFloat(getComputedStyle(q).fontSize) * 1.42)),
     }
-    return { sheetOverflow: sheet.scrollWidth - sheet.clientWidth, vw: innerWidth, unread: one('unread'), read: one('read') }
   })
   await page.close()
-  check(`foaia nu se lățește @${width}px`, m.sheetOverflow <= 0 && m.unread.right <= m.vw && m.read.right <= m.vw, `+${m.sheetOverflow}px`)
-  check(`necitit: corpul pe 2 rânduri @${width}px`, m.unread.lines === 2 && m.unread.overflow <= 0, `${m.unread.lines} rânduri, overflow=${m.unread.overflow}px`)
-  check(`citit: un singur rând @${width}px`, m.read.lines === 1 && m.read.overflow <= 0 && m.read.h < m.unread.h, `${m.read.lines} rând, ${m.read.h}px vs ${m.unread.h}px`)
-  check(`numărul + › întregi @${width}px`, m.unread.nInside && !m.unread.nClipped && m.read.nInside && !m.read.nClipped, 'da')
+  check(`foaia nu se lățește @${width}px`, m.overflow <= 0, `+${m.overflow}px`)
+  check(`caseta de răspuns rămâne pe ecran @${width}px`, m.footB <= 844 && m.inputW > 120, `jos=${m.footB}px, câmp ${m.inputW}px`)
+  check(`corpul derulează între ele @${width}px`, m.scrolls && m.formH > 200, `${m.formH}px`)
+  check(`citatul pe cel mult 2 rânduri @${width}px`, m.lines <= 2 && m.more >= 40, `${m.lines} rânduri`)
 }
 
 /**
@@ -1261,7 +1122,7 @@ const pinnedList = () => `
   <button class="list-row task-row" id="pin-b"><span class="list-check"><span class="ck"></span></span><span class="list-title">Rând fixat din Listă</span><span class="t-tail"><span class="t-pin" id="pin-mark"><svg width="13" height="13"></svg></span><span class="t-proj"><span class="t-dot" style="background:#0ea5e9"></span><span class="t-proj-name">Inbox</span></span></span></button>
 </div></div>
 <div class="kb-sheet edit-sheet" style="animation:none;position:static"><div class="qs-form">
-  <div class="es-meta"><span>TUR-128</span><button type="button" class="es-pin on" id="es-pin"><svg width="15" height="15"></svg></button></div>
+  <div class="es-meta"><span>TUR-128</span></div>
   <div class="es-head"><button class="es-check"><span class="ck"></span></button><textarea class="sh-title-input" rows="1">x</textarea></div>
 </div></div>`
 console.log('\nSarcinile fixate (grupul din Azi, semnul din rând, butonul din foaie):')
@@ -1274,23 +1135,14 @@ for (const width of PHONE_WIDTHS) {
     const day = row.querySelector('.t-day')
     const mark = document.getElementById('pin-mark')
     const meta = document.querySelector('.es-meta')
-    const pin = document.getElementById('es-pin')
     const sheet = document.querySelector('.kb-sheet')
     const metaSpan = meta.querySelector('span')
-    const cs = getComputedStyle(pin)
     return {
       rowOverflow: Math.round(row.scrollWidth - row.getBoundingClientRect().width),
       titleW: Math.round(row.querySelector('.list-title').getBoundingClientRect().width),
       dayClipped: day.scrollWidth > day.clientWidth + 1,
       markW: Math.round(mark.getBoundingClientRect().width),
       markColor: getComputedStyle(mark).color,
-      pinW: Math.round(pin.getBoundingClientRect().width),
-      pinH: Math.round(pin.getBoundingClientRect().height),
-      pinBg: cs.backgroundColor,
-      pinInside: pin.getBoundingClientRect().right <= sheet.getBoundingClientRect().right + 0.5,
-      sameRow: r('#es-pin').top < metaSpan.getBoundingClientRect().bottom && r('#es-pin').bottom > metaSpan.getBoundingClientRect().top,
-      metaH: Math.round(meta.getBoundingClientRect().height),
-      textH: Math.round(metaSpan.getBoundingClientRect().height),
       docOverflow: document.documentElement.scrollWidth - innerWidth,
       grip: (() => { const g = r('#pin-grip'); return { w: Math.round(g.width), h: Math.round(g.height), right: g.right, inRow: g.top >= r('#pin-a-wrap').top - 0.5 && g.bottom <= r('#pin-a-wrap').bottom + 0.5 } })(),
       wrapRight: r('#pin-a-wrap').right,
@@ -1305,10 +1157,6 @@ for (const width of PHONE_WIDTHS) {
   check(`titlul rândului fixat mai are loc @${width}px`, m.titleW > 80, `${m.titleW}px`)
   check(`semnul de fixare se vede, în accent @${width}px`, m.markW >= 13 && m.markColor !== 'rgba(0, 0, 0, 0)', `${m.markW}px, ${m.markColor}`)
   check(`ziua din coadă („Mâine 10:00") netăiată @${width}px`, !m.dayClipped, `tăiat=${m.dayClipped}`)
-  check(`butonul de fixare din foaie: 28px, cu fundal, pe rândul ID-ului @${width}px`,
-    m.pinW === 28 && m.pinH === 28 && m.pinBg !== 'rgba(0, 0, 0, 0)' && m.pinInside && m.sameRow,
-    `${m.pinW}×${m.pinH}px, ${m.pinBg}, în foaie=${m.pinInside}, același rând=${m.sameRow}`)
-  check(`rândul ID-ului nu crește din cauza butonului @${width}px`, m.metaH <= m.textH + 1, `${m.metaH}px vs text ${m.textH}px`)
 }
 
 /**
@@ -1707,15 +1555,12 @@ const moveHead = () => `
 <div class="sheet on tall" style="position:static;transform:none;width:100%">
   <div class="sh-header">
     <span class="sh-id">TUR-128</span>
-    <span class="sh-move"><button type="button" class="sh-move-btn"><span class="t-dot" style="background:#6e7bff"></span><span class="sh-move-t">${LONG_PROJ}</span><svg width="12" height="12"></svg></button></span>
+    <span class="sh-gap"></span><button class="sh-save dirty">Salvează</button><span class="sh-more-wrap"><button class="sh-ib sh-more"><svg width="18" height="18"></svg></button></span>
     <button class="sh-close">x</button>
-    <button class="sh-pin on"><svg width="15" height="15"></svg></button>
-    <button class="sh-copy">c</button>
-    <button class="sh-delete">d</button>
-    <button class="sh-save">^</button>
     <span class="sh-break"></span>
     <button class="sh-check"><span class="ck"></span></button>
-    <span class="sh-title-wrap"><textarea class="sh-title-input" rows="1">Adresă email proiect</textarea></span>
+    <span class="sh-title-wrap"><textarea class="sh-title-input" rows="1">${LONG_PROJ}</textarea></span>
+    <button class="sh-bolt on"><svg width="18" height="18"></svg></button>
   </div>
 </div>`
 const moveSheet = () => `
@@ -1732,15 +1577,12 @@ for (const width of PHONE_WIDTHS) {
   const h = await page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect()
     const head = document.querySelector('.sh-header')
-    const t = document.querySelector('.sh-move-t')
     return {
       overflow: head.scrollWidth - head.clientWidth,
       docOverflow: document.documentElement.scrollWidth - innerWidth,
-      chipW: Math.round(r('.sh-move-btn').width),
-      chipH: Math.round(r('.sh-move-btn').height),
-      sameRow: Math.abs(r('.sh-move-btn').top + r('.sh-move-btn').height / 2 - (r('.sh-close').top + r('.sh-close').height / 2)) <= 2,
-      afterId: r('.sh-move-btn').left >= r('.sh-id').right,
-      ellipsis: t.scrollWidth > t.clientWidth,
+      sameRow: Math.abs(r('.sh-more').top - r('.sh-close').top) <= 2 && Math.abs(r('.sh-save').top + r('.sh-save').height / 2 - r('.sh-close').top - r('.sh-close').height / 2) <= 2,
+      titleRow: r('.sh-title-wrap').top >= r('.sh-close').bottom - 1 && Math.abs(r('.sh-bolt').top - r('.sh-check').top) <= 2,
+      titleW: Math.round(r('.sh-title-wrap').width),
     }
   })
   await page.setContent(`<style>${CSS}</style>${moveSheet()}`)
@@ -1757,8 +1599,8 @@ for (const width of PHONE_WIDTHS) {
   })
   await page.close()
   check(`antetul cu proiectul nu iese din foaie @${width}px`, h.overflow <= 0 && h.docOverflow <= 0, `${h.overflow}px, pagina +${h.docOverflow}px`)
-  check(`jetonul de proiect lângă ID, pe rândul iconițelor @${width}px`, h.afterId && h.sameRow, `după ID=${h.afterId}, același rând=${h.sameRow}`)
-  check(`jetonul de proiect nestrivit, numele tăiat cu „…" @${width}px`, h.chipW >= 60 && h.chipH >= 28 && h.ellipsis, `${h.chipW}×${h.chipH}px, tăiat=${h.ellipsis}`)
+  check(`„⋯", salvarea și închiderea pe un rând @${width}px`, h.sameRow, `același rând=${h.sameRow}`)
+  check(`bifa, titlul și fulgerul pe rândul lor @${width}px`, h.titleRow && h.titleW > 150, `titlu ${h.titleW}px`)
   check(`foaia de mutare nu se lățește @${width}px`, s.overflow <= 0 && s.docOverflow <= 0, `${s.overflow}px, pagina +${s.docOverflow}px`)
   check(`proiectele atingibile, pe un rând @${width}px`, s.lowest >= 44 && s.oneLine, `cel mai scund ${s.lowest}px, un rând=${s.oneLine}`)
 }

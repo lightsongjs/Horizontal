@@ -78,8 +78,8 @@ firul, fișierele (rândurile) și vizitele urmează tichetul.
   telefon își păstrează cheia (fără remontare); formularul complet se remontează
   (`remount`), fiindcă și-a copiat valul și tema la montare — și de-aia, cu
   modificări nesalvate, meniul lui nu mută. Proiectul țintă devine cel încărcat.
-- **UI**: jetonul de proiect din `EditSheet` (foaie mică), jetonul de lângă ID din
-  `IssueForm` (`MoveChip`, `ChipPop`), „Mută în proiect…" în ⋮ (`MoreSheet`),
+- **UI**: „Mută în alt proiect…” din „⋯”-ul lui `EditSheet` (foaie mică) și din cel al
+  lui `IssueForm` (`MovePop`), „Mută în proiect…" în ⋮ (`MoreSheet`),
   pentru UN tichet. Confirmarea e un toast, fără anulare.
 - **`#proiect` / `@persoană` în titlul formularului** (`titleProjectToken` /
   `titlePersonToken`, `captureTokens.ts`): evidențiate (`proj-mark`) cu un

@@ -83,7 +83,7 @@ function smartCrumb(kind: SmartListKind, now: Date): string {
   return `${DAYS_FULL[now.getDay()]}, ${now.getDate()} ${MON_FULL[now.getMonth()]}`
 }
 
-function Header({ onNewIssue, onNewTask, onSearch, onProjectSettings, onRefresh, onInfo, canWrite, smartList, onDrawer, sidebarCollapsed, onToggleSidebar, inbox = false, filterId = null }: { onNewIssue: () => void; /** „+ Sarcină” dintr-o listă de zi: rândul de captură. */ onNewTask: () => void; onSearch: () => void; onProjectSettings: () => void; onRefresh: () => void; onInfo: () => void; canWrite: boolean; smartList: SmartListKind | null; /** ☰ de pe telefon: sertarul de navigare. */ onDrawer: () => void; sidebarCollapsed: boolean; onToggleSidebar: () => void; /** „Ale mele" — opțional, ca vechile call-site-uri (fără el) să rămână valide. */ inbox?: boolean; /** Filtrul salvat de pe ecran. */ filterId?: string | null }) {
+function Header({ onNewIssue, onNewTask, onSearch, onRefresh, onInfo, canWrite, smartList, onDrawer, sidebarCollapsed, onToggleSidebar, inbox = false, filterId = null }: { onNewIssue: () => void; /** „+ Sarcină” dintr-o listă de zi: rândul de captură. */ onNewTask: () => void; onSearch: () => void; onRefresh: () => void; onInfo: () => void; canWrite: boolean; smartList: SmartListKind | null; /** ☰ de pe telefon: sertarul de navigare. */ onDrawer: () => void; sidebarCollapsed: boolean; onToggleSidebar: () => void; /** „Ale mele" — opțional, ca vechile call-site-uri (fără el) să rămână valide. */ inbox?: boolean; /** Filtrul salvat de pe ecran. */ filterId?: string | null }) {
   const { project, smartLists, refreshing, syncStatus, savedFilters, filterCounts, projects, assignees } = useHorizontal()
   const filter = filterId ? savedFilters.find((f) => f.id === filterId) ?? null : null
   const syncText = syncLabel(syncStatus)
@@ -134,24 +134,21 @@ function Header({ onNewIssue, onNewTask, onSearch, onProjectSettings, onRefresh,
       <div className="htxt">
         <div className="hd-title">
           <div className={`logo${list?.kind === 'today' ? ' star' : ''}`}>{inbox ? <Icon name="people" size={20} /> : list ? <Icon name={list.icon} size={list.kind === 'today' ? 24 : 20} /> : filterId ? <Icon name={filter?.icon ?? 'filter'} size={20} /> : projectChrome ? projectChrome.prefix.slice(0, 2) : 'H'}</div>
-          <h1>
+          <h1 title={projectChrome?.description || undefined}>
             {inbox ? 'Ale mele' : list ? list.label : filterId ? filter?.name ?? 'Filtru' : projectChrome ? projectChrome.name : 'Horizontal'}
             {(list || filter) && listCount > 0 && <span className="hcount">{listCount}{list?.kind === 'today' ? (listCount === 1 ? ' rămasă' : ' rămase') : ''}</span>}
           </h1>
         </div>
         <div className="crumb">
-          {inbox ? 'Ce ți-a pasat cineva.' : list ? smartCrumb(list.kind, new Date()) : filterId ? filterCrumb : projectChrome ? projectChrome.description : 'Conturi și acces'}        </div>
+          {inbox ? 'Ce ți-a pasat cineva.' : list ? smartCrumb(list.kind, new Date()) : filterId ? filterCrumb : projectChrome ? '' : 'Conturi și acces'}        </div>
       </div>
+      {/* Vederile proiectului (portal din `ProjectDetail`). */}
+      <div id="hd-nav" />
       {/* Not gated on canWrite, unlike its neighbours: searching changes
           nothing, so a read-only member must be able to do it. */}
       {(
         <button className="header-search-btn" onClick={onSearch} aria-label="Caută tichet" title="Caută tichet (Ctrl+K)">
           <Icon name="search" size={15} />
-        </button>
-      )}
-      {projectChrome && canWrite && (
-        <button className="header-settings-btn" onClick={onProjectSettings} aria-label="Setări proiect" title="Setări proiect">
-          <Icon name="settingsProject" size={15} />
         </button>
       )}
       {/* Tăcut când totul e sincronizat: absența e informația. */}
@@ -169,6 +166,7 @@ function Header({ onNewIssue, onNewTask, onSearch, onProjectSettings, onRefresh,
       >
         <Icon name="refresh" size={15} />
       </button>
+      <div id="hd-tools" />
       {/* Același buton, în același loc, pe orice ecran unde se poate adăuga. */}
       {(smartList || (projectChrome && canWrite)) && (
         <button className="header-new-btn" onClick={smartList ? onNewTask : onNewIssue} title="Sarcină nouă (C)">
@@ -287,7 +285,7 @@ function Shell({ onSplit }: { onSplit?: (s: SplitState) => void }) {
   // Pentru `onPop`, care se atașează rar: stratul de închis e cel de ACUM.
   const taRef = useRef(ta)
   taRef.current = ta
-  const { openNewIssue, openNewProject, openProjectSettings, openAppSettings, openFilterForm, openIssue, closeSheet, pushSheet, sheet, ticketId, dockedIssueId, canDock, toast, clearToast, showToast, isDockedDirty, subscribeDockedDirty, nudgeSave } = useUI()
+  const { openNewIssue, openNewProject, openAppSettings, openFilterForm, openIssue, closeSheet, pushSheet, sheet, ticketId, dockedIssueId, canDock, toast, clearToast, showToast, isDockedDirty, subscribeDockedDirty, nudgeSave } = useUI()
   const { vim: vimOn } = useTheme()
   // Stabil peste randări nelegate de toast: `recurrenceUndo` (din store, un
   // `useState`) nu-și schimbă identitatea decât când SE SCHIMBĂ toast-ul, deci
@@ -1133,7 +1131,7 @@ function Shell({ onSplit }: { onSplit?: (s: SplitState) => void }) {
       const t = e.touches[0]
       // Banda de valuri derulează orizontal și începe la marginea paginii:
       // o tragere spre dreapta pe ea e derulare înapoi, nu sertarul.
-      const onBand = (e.target as Element | null)?.closest?.('.wb-pills, .md-table-wrap')
+      const onBand = (e.target as Element | null)?.closest?.('header .tabs, .md-table-wrap')
       s = t.clientX < EDGE_PX && !onBand && canEdgeOpenRef.current() ? { x: t.clientX, y: t.clientY, axis: 'pending' } : null
     }
     const onMove = (e: TouchEvent) => {
@@ -1535,6 +1533,8 @@ function Shell({ onSplit }: { onSplit?: (s: SplitState) => void }) {
         onSearch={() => { if (leaveDocked()) setShowSearch(true) }}
         onSplit={canSplit ? startSplit : undefined}
         onNewWindow={!paneMode && !narrow ? openNewWindow ?? undefined : undefined}
+        onRefresh={refresh}
+        onInfo={() => setShowInfo(true)}
       />}
       <div className="app-body">
         {paneMode && <PaneBar route={paneRoute} peer={panePeer} onBack={() => closeSheet()} onClose={() => { if (paneTryClose()) postPaneClose() }} />}
@@ -1543,7 +1543,7 @@ function Shell({ onSplit }: { onSplit?: (s: SplitState) => void }) {
           if (!leaveDocked()) return
           flushSync(() => setShowSearch(true))
           document.querySelector<HTMLInputElement>('.qs-input')?.focus()
-        }} onProjectSettings={openProjectSettings} onRefresh={refresh} onInfo={() => setShowInfo(true)} canWrite={canWrite} smartList={smartList} onDrawer={openDrawer} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={toggleSidebar} inbox={inInbox} filterId={filterId} />}
+        }} onRefresh={refresh} onInfo={() => setShowInfo(true)} canWrite={canWrite} smartList={smartList} onDrawer={openDrawer} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={toggleSidebar} inbox={inInbox} filterId={filterId} />}
         <main ref={mainRef}>
           {pullY > 0 && (
             <div style={{ textAlign: 'center', padding: '6px 0', fontSize: 'calc(13px * var(--text-scale))', color: 'var(--txt-dim)', transform: `translateY(${pullY * 0.4}px)`, transition: pullY === 0 ? 'transform 0.3s' : 'none' }}>
@@ -1594,6 +1594,7 @@ function Shell({ onSplit }: { onSplit?: (s: SplitState) => void }) {
           onPick={pickFromDrawer}
           onClose={closeDrawer}
           onSettings={() => { closeDrawer(); openAppSettings() }}
+          onInfo={() => { closeDrawer(); setShowInfo(true) }}
           onNewProject={() => { closeDrawer(); openNewProject() }}
           onFilterForm={(id) => { closeDrawer(); openFilterForm(id) }}
         />

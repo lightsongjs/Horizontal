@@ -31,9 +31,6 @@ export interface ChipInput {
   pingEvery?: number | null
   /** Câte valuri are proiectul. Cu unul singur (Inbox) n-ai ce alege. */
   waveCount: number
-  hasTheme: boolean
-  hasAssignee: boolean
-  urgent: boolean
 }
 
 export function visibleChips(i: ChipInput): ChipKind[] {
@@ -41,23 +38,11 @@ export function visibleChips(i: ChipInput): ChipKind[] {
   if (i.hasDue && i.hasTime && i.pingEvery) out.push('ping')
   else if (i.hasDue && i.hasTime && i.reminder !== 'none') out.push('reminder')
   if (i.hasDue && i.rrule) out.push('recur')
+  // Omul, sprintul și tema stau mereu la vedere, stinse când lipsesc (macheta
+  // `design/tichet`): un „+” le ascundea exact când voiai să le pui.
+  out.push('assignee')
   if (i.waveCount > 1) out.push('wave')
-  if (i.hasTheme) out.push('theme')
-  if (i.hasAssignee) out.push('assignee')
-  if (i.urgent) out.push('urgent')
-  return out
-}
-
-/**
- * Ce oferă „+": proprietățile încă nesetate. Urgentul e mereu acolo, ca
- * comutator („Urgent" / „Scoate urgent"); valul nu, fiindcă jetonul lui e
- * mereu la vedere când există ce alege.
- */
-export function addMenuItems(i: Pick<ChipInput, 'hasTheme' | 'hasAssignee'>): AddItem[] {
-  const out: AddItem[] = []
-  if (!i.hasTheme) out.push('theme')
-  if (!i.hasAssignee) out.push('assignee')
-  out.push('urgent')
+  out.push('theme')
   return out
 }
 

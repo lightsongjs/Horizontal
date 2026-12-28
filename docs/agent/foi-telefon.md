@@ -156,41 +156,23 @@ mijlocul telefonului. Încercate pe telefon, 2026-10-03: 20% (foaia lipită de
 bara de navigare) era prea jos, 70% prea sus. Spațiul în plus e al descrierii, deci o atingere sub text începe
 scrisul. Pe `--vvh`, nu `dvh`, ca la tastatura deschisă minimul să scadă singur.
 
-### Firul în foaia de tichet
+### Conversația în foaia de tichet
 
-Sub jetoane, foaia arată **un singur rând de fir** (`SheetThreadRow.tsx`,
-macheta `design/sheet-comments/index.html`) — numai dacă tichetul are cel puțin
-un eveniment: ultimul (avatar, autor, ora scurtă, text) + numărul. Necitit =
-ultimul eveniment e al altcuiva și mai nou decât `issue_seen.seen_at`
-(`threadRowState`, `src/lib/thread.ts`, pur, cu teste; o notă migrată nu e
-necitită): accent-soft, „nou", corpul pe 2 rânduri. Citit: o linie gri. O pasă
-către mine scrie „Ți l-a pasat X" + mesajul (comentariul și pasa au același
-`created_at`, de-aia rezumatul aduce ultimele DOUĂ). Se ascunde cât titlul sau
-descrierea au focus.
+Din 28 dec. 2026 foaia e **un singur ecran** (macheta `design/tichet`): banda
+cu ID, titlu și fulger; corpul care derulează (proprietăți, descriere, fișiere,
+conversația); caseta de răspuns fixă jos (`.sh-foot`, portal din `Thread`).
+Rândul-rezumat de fir (`SheetThreadRow`) și drumul lui spre formular au ieșit.
 
-- **Datele:** `repository.threadSummary` (count exact + ultimele două + vizita),
-  cerut leneș la deschidere, ținut în memorie de `src/data/threadSummary.ts`
-  (nu în store — ar fi randat listele). Invalidat la `postToThread`/
-  `updateComment` și la `refresh()`; offline (`net()`) sau la eroare rândul
-  lipsește. Primul cadru, pentru un tichet pasat mie, vine din `inbox`
-  (`threadRowFromInbox`), numai în starea necitită.
-- **Fără salt (2026-11-20):** rândul (și miniaturile) stau DEASUPRA
-  descrierii, deci sosite după o rundă la server o împingeau în jos. Listele
-  își cer rezumatele și fișierele în lot, în idle (`src/data/sheetPrefetch.ts`,
-  `threadSummaries`, `prefetchAttachments`), iar invalidarea NU mai șterge:
-  valoarea veche stă pe ecran cât vine cea nouă (numai pentru rând — vizita
-  pentru „nou" din `Thread` e mereu proaspătă; offline valoarea veche pleacă).
-  Vezi `docs/agent/viteza-deschidere.md`.
-- **Atingerea** = „…" cu `at: 'thread'` (`expandIssue`, aceeași intrare de
-  istoric): `Thread` se derulează la separatorul „nou" (`firstUnreadId`), fără
-  focus în casetă.
+- Cât scrii în titlu sau descriere, caseta se ascunde (`hidden`, nu demontată:
+  ar pierde ciorna).
+- Foaia se închide fără întrebare, deci **ciorna răspunsului rămâne** pe tichet
+  (`drafts` în `Thread.tsx`, `keepDraft`), cât trăiește pagina.
+- „⋯” are: toate detaliile (formularul complet), fixează, mută în alt proiect.
 - **Citit se face în `Thread`**, pe telefon și pe desktop, când firul **intră
   în vedere** (`IntersectionObserver` pe separatorul „nou", altfel pe tot firul),
   nu la încărcare — în panou firul stă sub descriere, iar un „nou" stins la
   încărcare s-ar fi stins nevăzut. Condiția e `needsSeen` (`lib/thread.ts`):
-  ceva străin mai nou decât vizita. Rândul de sus rămâne „nou" cât stă tichetul
-  deschis (`keepUnread`), ca separatorul din fir — altfel ar fi clipit și s-ar
-  fi stins la deschidere. Înainte doar „Ale mele" marca, deci un tichet deschis
+  ceva străin mai nou decât vizita. Înainte doar „Ale mele" marca, deci un tichet deschis
   din „Azi" rămânea necitit la nesfârșit.
 
 ### Fișierele din foi și de ce persoana a ieșit din rând

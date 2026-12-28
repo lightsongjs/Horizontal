@@ -104,9 +104,9 @@ Foaia nu navighează singură: se închide și trimite `OPEN_USERS_EVENT`, iar
 Shell-ul deschide ecranul după randare — pe telefon prin `goTop('users')`,
 deci Back duce pe „Azi”, ca de pe orice tab.
 
-### Vârsta buildului, sub numele omului
+### Vârsta buildului
 
-„Versiune · acum 2 min” stă sub nume, în sertar și în bara laterală
+„Versiune · acum 2 min” stă în sertar și, pe laptop, în „⋯” de lângă „Setări”
 (`BuildAge.tsx`): omul vede dacă ultimul push a ajuns pe dispozitiv (service
 worker-ul aplică buildul nou la revenirea în tab). `__BUILD_TIME__` și
 `__BUILD_COMMIT__` vin din `define` (`vite.config.ts`; commitul din

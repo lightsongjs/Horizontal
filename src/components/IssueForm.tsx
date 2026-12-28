@@ -20,18 +20,17 @@ import {
 } from '../lib/schedule'
 import { dueLabelParts } from '../lib/quickDraft'
 import {
-  REMINDER_CHIP, addMenuItems, recurChipLabel, visibleChips,
+  REMINDER_CHIP, recurChipLabel, visibleChips,
 } from '../lib/formChips'
 import { pingChipLabel, pingPanelLabel, seriesState } from '../lib/pingSeries'
 import { Attachments } from './Attachments'
 import { Thread } from './Thread'
 import { DescFold } from './DescFold'
 import { useVimPanel, type PanelAdapter } from '../vim'
-import { SheetThreadRow } from './SheetThreadRow'
 import type { EditorHandle } from './MarkdownEditor'
 import { ChipPop } from './ChipPop'
 import { DuePanel } from './DuePanel'
-import { MoveChip, TitleMoveHint, useTitleMove } from './MoveProject'
+import { MovePop, TitleMoveHint, useTitleMove } from './MoveProject'
 import { titlePersonToken, titleProjectToken } from '../lib/captureTokens'
 import { attachBlocked } from './SheetFiles'
 import type { Issue, TestScenario } from '../lib/types'
@@ -522,7 +521,7 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
    * tema, persoana, agrafa). O singură stare, nu un boolean pe fiecare: două
    * meniuri deschise unul peste altul nu au ce căuta într-un rând de 30px.
    */
-  const [openPop, setOpenPop] = useState<null | 'date' | 'wave' | 'add' | 'theme' | 'who' | 'attach'>(null)
+  const [openPop, setOpenPop] = useState<null | 'date' | 'wave' | 'theme' | 'who' | 'attach'>(null)
   /** Jetonul care a deschis popoverul: aliniere și întoarcerea focusului la Esc. */
   const popAnchor = useRef<HTMLElement | null>(null)
   const chipRowRef = useRef<HTMLDivElement>(null)
@@ -736,21 +735,14 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
    */
   const fit = docked || narrow
   const bodyRef = useRef<HTMLDivElement>(null)
-  /**
-   * Rândul de fir: derulare lină a corpului la „nou" (altfel la „Fir") și
-   * focus pe secțiunea firului, NU în casetă — derulezi ca să citești.
-   * `scrollTo` pe corp, nu `scrollIntoView`, care ar derula și pagina.
-   */
-  const toThread = () => {
-    const body = bodyRef.current
-    const thread = body?.querySelector<HTMLElement>('.thread')
-    if (!body || !thread) return
-    const target = body.querySelector<HTMLElement>('.thread-new') ?? thread
-    const top = target.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 12
-    body.scrollTo({ top, behavior: 'smooth' })
-    thread.focus({ preventScroll: true })
-  }
-
+  const [foot, setFoot] = useState<HTMLElement | null>(null)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [moveOpen, setMoveOpen] = useState(false)
+  const moreWrapRef = useRef<HTMLSpanElement>(null)
+  const moreBtnRef = useRef<HTMLButtonElement>(null)
+  const closeMore = (returnFocus: boolean) => { setMoreOpen(false); setConfirmDel(false); if (returnFocus) moreBtnRef.current?.focus() }
+  /** Legăturile se citesc ca text; editorul lor apare la cerere. */
+  const [depsOpen, setDepsOpen] = useState(false)
   // Ce a reușit deja să se creeze la o salvare care a căzut pe drum: tichetul
   // însuși și ciornele (dependențe, „permite", obstacole), cheie = id-ul
   // `__draft_…`. Refs, nu state: trebuie să supraviețuiască exact între două
@@ -1104,11 +1096,6 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
     setShowNewTheme(false)
     setOpenPop(kind)
   }
-  /** Din „+" într-un sub-popover: ancora rămâne „+", ca Esc să se întoarcă acolo. */
-  const switchPop = (kind: NonNullable<typeof openPop>) => {
-    setShowNewTheme(false)
-    setOpenPop(kind)
-  }
   function closePop(returnFocus: boolean) {
     setOpenPop(null)
     setShowNewTheme(false)
@@ -1157,11 +1144,7 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
     rrule: rruleOut,
     pingEvery: schedule.pingEvery,
     waveCount: waves.length,
-    hasTheme: !!theme,
-    hasAssignee: !!assigneeId,
-    urgent,
   })
-  const addItems = addMenuItems({ hasTheme: !!theme, hasAssignee: !!assigneeId })
 
   // Inelul modului Vim (`src/vim.tsx`) pe tichetul docat: titlu → jetoane (un
   // singur popas; Enter acolo = meniul de acțiuni, deschis de dispecer) →
@@ -1343,26 +1326,6 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
     />
   )
 
-  const addMenu = (
-    <>
-      {addItems.map((item) =>
-        item === 'theme' ? (
-          <button key={item} type="button" role="menuitem" className="fc-mi" onClick={() => switchPop('theme')}>
-            <Icon name="tag" size={15} /><span className="fc-mi-t">Temă</span>
-          </button>
-        ) : item === 'assignee' ? (
-          <button key={item} type="button" role="menuitem" className="fc-mi" onClick={() => switchPop('who')}>
-            <Icon name="people" size={15} /><span className="fc-mi-t">Persoană</span>
-          </button>
-        ) : (
-          <button key={item} type="button" role="menuitem" className="fc-mi" onClick={() => { setUrgent((v) => !v); closePop(true) }}>
-            <Icon name="urgent" size={15} /><span className="fc-mi-t">{urgent ? 'Scoate urgent' : 'Urgent'}</span>
-          </button>
-        ),
-      )}
-    </>
-  )
-
   const attachMenu = (
     <>
       <button type="button" role="menuitem" className="fc-mi" onClick={() => { closePop(false); cameraInputRef.current?.click() }}>
@@ -1379,7 +1342,6 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
     wave: { role: 'menu', label: 'Sprint', body: waveMenu },
     theme: { role: 'menu', label: 'Temă', body: themeMenu },
     who: { role: 'dialog', label: 'Persoană', body: whoPop },
-    add: { role: 'menu', label: 'Adaugă', body: addMenu },
     attach: { role: 'menu', label: 'Atașează', body: attachMenu },
   } as const
 
@@ -1392,9 +1354,42 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
     onClick: (e: React.MouseEvent<HTMLButtonElement>) => togglePop(kind, e.currentTarget),
   })
   const isOpen = (kind: NonNullable<typeof openPop>) => (openPop === kind ? ' open' : '')
-  // Un jeton deschis din „+" (temă, persoană) n-are jeton propriu încă: „+"
-  // rămâne marcat cât stă deschis ce a pornit din el.
-  const plusOpen = openPop === 'add' || ((openPop === 'theme' || openPop === 'who') && popAnchor.current?.dataset.plus === '1')
+  const linkRows = [
+    { tab: 'necesita' as const, label: 'Vine după', ids: deps, drafts: draftDeps },
+    { tab: 'permite' as const, label: 'Deblochează', ids: blocks, drafts: draftBlocks },
+    { tab: 'obstacole' as const, label: 'Obstacole', ids: obstIds, drafts: draftObstacles },
+  ].filter((r) => r.ids.length + r.drafts.length > 0)
+  const editLinks = (tab: typeof depTab) => { setDepTab(tab); setDepSearchQ(''); setDepsOpen(true) }
+  const depsText = (
+    <div className="lk">
+      {linkRows.map((r) => (
+        <div className="lk-row" key={r.tab}>
+          <button type="button" className="lk-l" disabled={!canWrite} onClick={() => editLinks(r.tab)} title="Schimbă legăturile">{r.label}</button>
+          <span className="lk-v">
+            {r.ids.map((id) => {
+              const name = r.tab === 'obstacole' ? obstacles.find((o) => o.id === id)?.title : byId[id]?.title
+              if (!name) return null
+              return (
+                <span key={id} data-vf={`dep:${id}`}>
+                  <button
+                    type="button"
+                    className={`dep-card-body${r.tab !== 'obstacole' && byId[id]?.done ? ' done' : ''}`}
+                    onClick={() => pushSheet(r.tab === 'obstacole' ? { kind: 'obstacle-form', obstacleId: id } : { kind: 'issue', issueId: id })}
+                  >{name}</button>
+                </span>
+              )
+            })}
+            {r.drafts.map((d) => <span key={d.tempId}>{d.title}</span>)}
+          </span>
+        </div>
+      ))}
+      {canWrite && (
+        <button type="button" className="lk-add" onClick={() => editLinks('necesita')}>
+          <Icon name="depLink" size={15} /> Leagă de altă sarcină
+        </button>
+      )}
+    </div>
+  )
 
   const chipRow = (
     <div
@@ -1425,7 +1420,7 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
                   {seriesNow && dueParts.time ? `${dueParts.day}, până la` : dueParts.day}
                   {dueParts.time && <span className="fc-t">{dueParts.time}</span>}
                 </>
-              ) : 'Dată'}
+              ) : 'Fără dată'}
             </button>
           )
         }
@@ -1472,52 +1467,34 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
           )
         }
         if (kind === 'theme') {
+          const themeName = themeObj?.name ?? theme
           return (
             <button
               key={kind}
               {...chipProps('theme', first)}
               disabled={!canWrite}
-              className={`fc-chip${isOpen('theme') && !plusOpen ? ' open' : ''}`}
-              aria-label={`Temă: ${themeObj?.name ?? theme}`}
-              title={`Temă: ${themeObj?.name ?? theme}`}
+              className={`fc-chip${theme ? '' : ' ghost'}${isOpen('theme')}`}
+              aria-label={`Temă: ${themeName || 'fără'}`}
+              title={themeName ? `Temă: ${themeName}` : 'Alege tema'}
             >
-              <span className="fc-dot" style={{ background: themeObj?.color ?? 'var(--txt-faint)' }} />
-              <span className="fc-chip-t">{themeObj?.name ?? theme}</span>
+              {theme ? <span className="fc-dot" style={{ background: themeObj?.color ?? 'var(--txt-faint)' }} /> : <Icon name="tag" size={15} />}
+              <span className="fc-chip-t">{themeName || 'Fără temă'}</span>
             </button>
           )
         }
-        if (kind === 'assignee' && assigneeId) {
-          const name = assigneeName ?? assigneeShort[assigneeId] ?? '?'
+        if (kind === 'assignee') {
+          const name = assigneeId ? assigneeName ?? assigneeShort[assigneeId] ?? '?' : null
           return (
             <button
               key={kind}
               {...chipProps('who', first)}
               disabled={!canWrite}
-              className={`fc-chip who${isOpen('who') && !plusOpen ? ' open' : ''}`}
-              aria-label={`Pasat lui ${name}`}
-              title={`Pasat lui ${name}`}
+              className={`fc-chip${name ? ' who' : ' ghost'}${isOpen('who')}`}
+              aria-label={name ? `Pasat lui ${name}` : 'Alege omul'}
+              title={name ? `Pasat lui ${name}` : 'Alege omul'}
             >
-              <span className="fc-av">{assigneeShort[assigneeId] ?? name.slice(0, 2).toUpperCase()}</span>
-              <span className="fc-chip-t">{name}</span>
-            </button>
-          )
-        }
-        if (kind === 'urgent') {
-          return (
-            <button
-              key={kind}
-              type="button"
-              data-chip=""
-              tabIndex={first ? 0 : -1}
-              disabled={!canWrite}
-              className="fc-chip urgent"
-              aria-pressed
-              aria-label="Urgent — apasă ca să scoți"
-              title="Urgent — apasă ca să scoți"
-              onClick={() => setUrgent(false)}
-            >
-              <Icon name="urgent" size={14} />
-              Urgent
+              {name && assigneeId ? <span className="fc-av">{assigneeShort[assigneeId] ?? name.slice(0, 2).toUpperCase()}</span> : <Icon name="people" size={15} />}
+              <span className="fc-chip-t">{name ?? 'Nimeni'}</span>
             </button>
           )
         }
@@ -1545,42 +1522,6 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
       )}
       {/* Titlul era numai dată: salvarea e stinsă, deci spune de ce. */}
       {bareTitle && <span className="fc-hint warn">și ce ai de făcut?</span>}
-      {canWrite && (
-        // Agrafa și „+" trec pe rândul următor numai împreună: un „+" singur
-        // pe un rând ar fi exact zgomotul pe care rândul îl elimină.
-        <span className="fc-tail">
-          <button
-            type="button"
-            data-chip=""
-            tabIndex={-1}
-            className={`fc-chip icon${isOpen('attach')}`}
-            aria-label="Atașează fișier"
-            title={coarse ? 'Fă o poză sau alege un fișier' : 'Atașează fișier — sau lipește (Ctrl+V) ori trage peste descriere'}
-            aria-haspopup={coarse ? 'menu' : undefined}
-            aria-expanded={coarse ? openPop === 'attach' : undefined}
-            onClick={(e) => pickAttach(e.currentTarget)}
-          >
-            <Icon name="attachment" size={16} />
-          </button>
-          <button
-            type="button"
-            data-chip=""
-            data-plus="1"
-            tabIndex={-1}
-            className={`fc-chip icon${plusOpen ? ' open' : ''}`}
-            aria-label="Adaugă proprietate"
-            title="Temă, persoană, urgent"
-            aria-haspopup="menu"
-            aria-expanded={openPop === 'add'}
-            onClick={(e) => togglePop('add', e.currentTarget)}
-          >
-            <Icon name="add" size={16} />
-          </button>
-          {/* `capture` exclude `multiple`: camera pornește pentru un singur cadru. */}
-          <input ref={cameraInputRef} className="att-pick-input" type="file" accept="image/*" capture="environment" onChange={onFilesChosen} tabIndex={-1} aria-hidden="true" />
-          <input ref={fileInputRef} className="att-pick-input" type="file" multiple onChange={onFilesChosen} tabIndex={-1} aria-hidden="true" />
-        </span>
-      )}
       {openPop && (
         <ChipPop
           key={openPop}
@@ -1601,87 +1542,75 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
   return (
     <>
       {/* HEADER */}
-      <div className={`sh-header${isEdit ? '' : ' is-new'}`}>
+      <div className={`sh-header${isEdit ? '' : ' is-new'}`} style={project?.accent ? ({ ['--pc' as string]: project.accent }) : undefined}>
         {isEdit && existing && <span className="sh-id">{displayIssueId(existing.id)}</span>}
-        {/* Proiectul, lângă ID: jetonul de mutare (număr nou în proiectul
-            țintă). Fără drept de scriere sau cu ID provizoriu nu apare. */}
-        {isEdit && existing && canWrite && !isTempIssueId(existing.id) && (
-          <MoveChip issue={existing} dirty={isDirty} narrow={narrow} />
-        )}
-        <button className="sh-close" onClick={closeSheet} aria-label="Închide"><Icon name="close" size={16} /></button>
-        {isEdit && existing && canWrite && (
+        <span className="sh-gap" />
+        {canWrite && (!isEdit || isDirty || saving) && (
           <button
             tabIndex={-1}
-            className={`sh-pin${existing.pinnedAt ? ' on' : ''}`}
-            onClick={togglePin}
-            aria-pressed={!!existing.pinnedAt}
-            aria-label={existing.pinnedAt ? 'Scoate de sus' : 'Fixează sus'}
-            title={existing.pinnedAt ? 'Fixat sus în liste — scoate (F)' : 'Fixează sus în liste (F)'}
+            className={`sh-save${isDirty ? ' dirty' : ''}${nudging ? ' nudge' : ''}`}
+            onClick={() => void save({ close: false })}
+            disabled={!saveTitle || saving || waves.length === 0}
+            title="Salvează (Ctrl+S) · Ctrl+Enter salvează și închide"
           >
-            <Icon name="pin" size={15} />
+            {saving ? 'Se salvează…' : 'Salvează'}
           </button>
         )}
-        {docked && isEdit && !isPane() && (
-          <button
-            tabIndex={-1}
-            className="sh-copy sh-split"
-            onClick={() => window.dispatchEvent(new Event(OPEN_SPLIT_EVENT))}
-            aria-label="Deschide în panou nou"
-            title="Deschide în panou nou: tichetul în stânga, lista în dreapta"
-          >
-            <Icon name="split" size={15} />
-          </button>
+        {isEdit && existing && (
+          <span className="sh-more-wrap" ref={moreWrapRef}>
+            <button ref={moreBtnRef} tabIndex={-1} className="sh-ib sh-more" onClick={() => setMoreOpen((o) => !o)} aria-haspopup="menu" aria-expanded={moreOpen} aria-label="Mai multe" title="Mai multe">
+              <Icon name="more" size={18} />
+            </button>
+            {moreOpen && (
+              <ChipPop anchor={moreBtnRef.current} rowRef={moreWrapRef} sheet={narrow} role="menu" label="Tichetul" align="end" className="sh-menu" onClose={closeMore}>
+                {canWrite && (
+                  <button type="button" role="menuitem" className="fc-mi sh-attach" onClick={() => { closeMore(false); if (moreBtnRef.current) pickAttach(moreBtnRef.current) }}>
+                    <Icon name="attachment" size={16} /><span className="fc-mi-t">Atașează fișier</span>
+                  </button>
+                )}
+                {canWrite && (
+                  <button type="button" role="menuitemcheckbox" aria-checked={!!existing.pinnedAt} className={`fc-mi sh-pin${existing.pinnedAt ? ' on' : ''}`} onClick={() => { closeMore(false); togglePin() }}>
+                    <Icon name="pin" size={16} /><span className="fc-mi-t">{existing.pinnedAt ? 'Scoate de sus' : 'Fixează sus'}</span>
+                    {!narrow && <kbd className="wb-kbd">F</kbd>}
+                  </button>
+                )}
+                <button type="button" role="menuitem" className="fc-mi sh-copy" onClick={() => void copyLink(existing.id)}>
+                  <Icon name={copyState === 'ok' ? 'check' : copyState === 'fail' ? 'close' : 'copy'} size={16} />
+                  <span className="fc-mi-t">{copyState === 'ok' ? 'Link copiat' : copyState === 'fail' ? 'Nu s-a copiat' : 'Copiază link'}</span>
+                  {!narrow && <kbd className="wb-kbd">Y</kbd>}
+                </button>
+                {docked && !isPane() && (
+                  <button type="button" role="menuitem" className="fc-mi sh-split" onClick={() => { closeMore(false); window.dispatchEvent(new Event(OPEN_SPLIT_EVENT)) }}>
+                    <Icon name="split" size={16} /><span className="fc-mi-t">Deschide în panou nou</span>
+                  </button>
+                )}
+                {canWrite && !isTempIssueId(existing.id) && (
+                  <button type="button" role="menuitem" className="fc-mi sh-move-item" onClick={() => { closeMore(false); setMoveOpen(true) }}>
+                    <Icon name="forward" size={16} /><span className="fc-mi-t">Mută în alt proiect…</span>
+                  </button>
+                )}
+                {canWrite && (
+                  <>
+                    <div className="wb-hr" role="separator" />
+                    <button type="button" role="menuitem" className={`fc-mi sh-delete${confirmDel ? ' confirming' : ''}`} onClick={() => confirmDel ? void remove() : setConfirmDel(true)}>
+                      <Icon name={confirmDel ? 'danger' : 'delete'} size={16} /><span className="fc-mi-t">{confirmDel ? 'Sigur? Apasă din nou' : 'Șterge'}</span>
+                    </button>
+                  </>
+                )}
+              </ChipPop>
+            )}
+            {moveOpen && <MovePop issue={existing} dirty={isDirty} narrow={narrow} anchor={moreBtnRef.current} rowRef={moreWrapRef} onClose={() => setMoveOpen(false)} />}
+          </span>
         )}
         {docked && isEdit && (
-          <button
-            tabIndex={-1}
-            className="sh-copy sh-popout"
-            onClick={popOutIssue}
-            aria-label="Deschide mare"
-            title="Deschide mare, peste listă"
-          >
-            <Icon name="popOut" size={15} />
+          <button tabIndex={-1} className="sh-ib sh-popout" onClick={popOutIssue} aria-label="Deschide mare" title="Deschide mare, peste listă">
+            <Icon name="popOut" size={16} />
           </button>
         )}
-        {isEdit && (
-          <button
-            tabIndex={-1}
-            className={`sh-copy${copyState === 'ok' ? ' copied' : ''}${copyState === 'fail' ? ' copy-failed' : ''}`}
-            onClick={() => void copyLink(existing?.id)}
-            aria-label={copyState === 'fail' ? 'Copierea a eșuat' : 'Copiază link'}
-            title={existing && isTempIssueId(existing.id)
-              ? 'Linkul apare după sincronizare'
-              : copyState === 'fail'
-              ? 'Nu am putut copia link-ul — copiază-l din bara de adrese'
-              : 'Copiază link către ticket (y)'}
-          >
-            {copyState === 'ok' ? (
-              <Icon name="check" size={15} />
-            ) : copyState === 'fail' ? (
-              <Icon name="close" size={15} />
-            ) : (
-              <Icon name="copy" size={15} />
-            )}
-          </button>
-        )}
-        {isEdit && canWrite && (
-          <button
-            tabIndex={-1}
-            className={`sh-delete${confirmDel ? ' confirming' : ''}`}
-            onClick={() => confirmDel ? void remove() : setConfirmDel(true)}
-            onBlur={() => setTimeout(() => setConfirmDel(false), 200)}
-            title={confirmDel ? 'Apasă din nou ca să confirmi ștergerea' : 'Șterge tichetul'}
-          >
-            {confirmDel ? (
-              <Icon name="danger" size={15} />
-            ) : (
-              <Icon name="delete" size={14} />
-            )}
-          </button>
-        )}
+        <button className="sh-close" onClick={closeSheet} aria-label="Închide"><Icon name="close" size={17} /></button>
+        <span className="sh-break" aria-hidden="true" />
         {/* Bifa în culoarea proiectului, înaintea titlului („Senin"). Bifează
             direct, ca în listă — nu e un câmp al formularului. */}
-        <span className="sh-break" aria-hidden="true" />
         {isEdit && existing && (
           <button
             type="button"
@@ -1765,31 +1694,22 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
             }}
           />
         </span>
-        {chipRow}
-        {canWrite && (
-          <button
-            tabIndex={-1}
-            className={`sh-save${isDirty ? ' dirty' : ''}${nudging ? ' nudge' : ''}`}
-            onClick={() => void save({ close: false })}
-            disabled={!saveTitle || saving || waves.length === 0}
-            title={saving ? 'Se salvează…' : 'Salvează (Ctrl+S) · Ctrl+Enter salvează și închide'}
-          >
-            <Icon name="arrowUp" size={16} />
-          </button>
-        )}
+        <button
+          type="button"
+          tabIndex={-1}
+          className={`sh-bolt${urgent ? ' on' : ''}`}
+          disabled={!canWrite}
+          aria-pressed={urgent}
+          aria-label="Urgent"
+          title={urgent ? 'Urgent — apasă ca să scoți (!)' : 'Marchează urgent (!)'}
+          onClick={() => setUrgent((v) => !v)}
+        >
+          <Icon name="urgent" size={18} />
+        </button>
       </div>
 
       {/* BODY */}
       <div className="sheet-scroll if-body" ref={bodyRef}>
-
-        {/* Rândul de fir, primul în corp (panou și telefon; macheta
-            `design/panel-thread`): firul stă sub descriere și dependențe,
-            adesea sub pliu, iar fără rândul ăsta nu știai că tichetul are
-            comentarii. Derulează odată cu corpul, deci nu dublează Firul cât
-            îl citești. În modalul de 94% Firul e deja pe ecran, în dreapta. */}
-        {fit && isEdit && existing && (
-          <SheetThreadRow issueId={existing.id} icon="toThread" onOpen={toThread} />
-        )}
 
         {/* MAIN FORM — 2 cols */}
         <div className="form-cols">
@@ -1800,18 +1720,7 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
               jetoane). Coloana întreagă e zona de drop — vezi `dropZone` în
               Attachments; cât se trage un fișier, bara reapare. */}
           <div className={`form-col form-col-desc ${dropActive ? 'att-dropping' : ''}`} ref={descColRef}>
-            {project && (
-              <Attachments
-                issueId={existing?.id}
-                projectId={project.id}
-                title={existing?.title ?? title}
-                readOnly={!canWrite}
-                dropZone={descColRef}
-                onDropActive={setDropActive}
-                hideEmpty
-                addRef={addFilesRef}
-              />
-            )}
+            {chipRow}
             {/* Formularul are butonul Salvează: bifa schimbă doar `desc` local
                 (formularul devine „murdar"), salvarea rămâne explicită. */}
             <DescFold
@@ -1827,14 +1736,22 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
               onChange={setDesc}
               onCommit={setDesc}
             />
-          </div>
-
-          {/* RIGHT — deps + fir */}
-          <div className="form-col form-col-right">
-
+            {project && (
+              <Attachments
+                issueId={existing?.id}
+                projectId={project.id}
+                title={existing?.title ?? title}
+                readOnly={!canWrite}
+                dropZone={descColRef}
+                onDropActive={setDropActive}
+                hideEmpty
+                addRef={addFilesRef}
+              />
+            )}
             {/* DEPS ZONE */}
-            <div className="deps-zone">
+            {!depsOpen ? depsText : <div className="deps-zone">
               <div className="deps-bar">
+                <button type="button" className="deps-done" onClick={() => setDepsOpen(false)}>Gata</button>
                 <button
                   className={`dep-tab-btn ${depTab === 'necesita' ? 'on' : ''}`}
                   onClick={() => { setDepTab('necesita'); setDepSearchQ(''); setDepDropdownOpen(false) }}
@@ -1949,8 +1866,13 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
                 </div>
               ) : null /* Fără rândul gol punctat: Firul urcă (macheta `panel-thread`). */}
 
-            </div>
+            </div>}
 
+          </div>
+
+          {/* Conversația: în panou curge sub descriere, în formularul mare e coloana din dreapta. */}
+          <div className="form-col form-col-right">
+            <div className="conv">
             {/* FIR — comentarii + pase. Nu se randează pe un tichet nesalvat:
                 `existing` e undefined până la primul save. */}
             {isEdit && existing && (
@@ -1960,8 +1882,11 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
                 onDirtyChange={setCommentDraftDirty}
                 onHandoff={setAssigneeId}
                 reveal={revealThread}
+                foot={foot}
               />
             )}
+            </div>
+            {!fit && <div className="sh-foot" ref={setFoot} />}
 
 
           </div>
@@ -2011,6 +1936,11 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
         )}
 
       </div>
+
+      {/* Caseta de scris, fixă jos: răspunzi fără să derulezi (portal din `Thread`). */}
+      {fit && <div className="sh-foot" ref={setFoot} />}
+      <input ref={cameraInputRef} className="att-pick-input" type="file" accept="image/*" capture="environment" onChange={onFilesChosen} tabIndex={-1} aria-hidden="true" />
+      <input ref={fileInputRef} className="att-pick-input" type="file" multiple onChange={onFilesChosen} tabIndex={-1} aria-hidden="true" />
 
       {confirmClose && (
         <div className="ccm-overlay" role="dialog" aria-modal="true">

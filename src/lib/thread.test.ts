@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { firstUnreadId, groupInbox, keepUnread, needsSeen, isUnread, reconcileInbox, withCreation, shortAgo, summarizeThreads, threadRowFromInbox, threadRowState, threadRowText, type ThreadSummary } from './thread'
+import { firstUnreadId, groupInbox, keepUnread, needsSeen, isUnread, reconcileInbox, withCreation, shortAgo, summarizeThreads, threadRowFromInbox, threadRowState, threadRowText, type ThreadSummary, turnOf } from './thread'
 import type { Assignee, InboxRow, Issue, IssueEvent } from './types'
 
 const row = (patch: Partial<InboxRow>): InboxRow => ({
@@ -339,5 +339,36 @@ describe('summarizeThreads', () => {
   })
   it('evenimentele altor tichete nu intră', () => {
     expect(summarizeThreads(['C-1'], [ev('C-9', 'q', '2026-11-01T00:00:00Z')], {})['C-1'].count).toBe(0)
+  })
+})
+
+describe('turnOf', () => {
+  const people = [{ id: 'a-io', name: 'Ionuț', userId: 'u-io' }, { id: 'a-ana', name: 'Ana', userId: 'u-ana' }, { id: 'a-x', name: 'Fără cont', userId: null }] as unknown as Assignee[]
+  const ev = (id: string, authorId: string | null, p: Partial<IssueEvent> = {}): IssueEvent => ({
+    id, issueId: 'H-1', projectId: 'h', kind: 'comment', authorId, body: `text ${id}`, handoffFrom: null, handoffTo: null, createdAt: `2026-12-28T10:0${id}:00Z`, editedAt: null, ...p })
+  const mine = { done: false, assigneeId: 'a-io', createdBy: 'u-ana' }
+
+  it('ultimul mesaj e al altcuiva și tichetul e la mine: mă așteaptă', () => {
+    expect(turnOf([ev('1', 'u-io'), ev('2', 'u-ana')], mine, people, 'u-io')).toMatchObject({ kind: 'mine', who: 'Ana', body: 'text 2', eventId: '2' })
+  })
+  it('am răspuns, sau e gata: nimeni nu așteaptă', () => {
+    expect(turnOf([ev('1', 'u-ana'), ev('2', 'u-io')], mine, people, 'u-io')).toBeNull()
+    expect(turnOf([ev('1', 'u-ana')], { ...mine, done: true }, people, 'u-io')).toBeNull()
+    expect(turnOf([ev('1', null)], mine, people, 'u-io')).toBeNull()
+  })
+  it('nepasat: răspunde cine l-a creat', () => {
+    expect(turnOf([ev('1', 'u-ana')], { done: false, assigneeId: null, createdBy: 'u-io' }, people, 'u-io')?.kind).toBe('mine')
+    // Creator necunoscut: al meu, ca în `isMine`.
+    expect(turnOf([ev('1', 'u-ana')], { done: false, assigneeId: null, createdBy: null }, people, 'u-io')?.kind).toBe('mine')
+  })
+  it('„Trimite și pasează”: întrebarea e în comentariul dinaintea pasei', () => {
+    expect(turnOf([ev('1', 'u-ana'), ev('2', 'u-ana', { kind: 'handoff', body: '', handoffTo: 'a-io' })], mine, people, 'u-io')).toMatchObject({ body: 'text 1', handoff: true })
+  })
+  it('l-am dat altcuiva: aștept eu, chiar dacă omul n-are cont', () => {
+    expect(turnOf([ev('1', 'u-io')], { ...mine, assigneeId: 'a-ana' }, people, 'u-io')).toMatchObject({ kind: 'theirs', who: 'Ana' })
+    expect(turnOf([ev('1', 'u-io')], { ...mine, assigneeId: 'a-x' }, people, 'u-io')).toMatchObject({ kind: 'theirs', who: 'Fără cont' })
+  })
+  it('schimb între alții: nu mă privește', () => {
+    expect(turnOf([ev('1', 'u-altul')], { ...mine, assigneeId: 'a-ana' }, people, 'u-io')).toBeNull()
   })
 })

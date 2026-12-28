@@ -12,18 +12,12 @@ import type { Issue, Wave } from './types'
  * NUMELE valului, nu poziția lui: după ștergerea valului I, „II" rămâne „II".
  */
 
-/** Pe pastilele inactive eticheta se taie după atâtea caractere. */
 export const PILL_MAX = 18
 
 export const SCRATCH = 0
 
 export function deliveryWaves<W extends Pick<Wave, 'number'>>(waves: W[]): W[] {
   return waves.filter((w) => w.number !== SCRATCH)
-}
-
-/** Banda apare doar când ai între ce comuta: cel puțin două valuri de livrare. */
-export function showWaveBand(waves: Pick<Wave, 'number'>[]): boolean {
-  return deliveryWaves(waves).length >= 2
 }
 
 /**
@@ -50,19 +44,6 @@ export function waveFallback(w: Pick<Wave, 'name'>): string {
 /** Eticheta valului, sau „Val III" când n-are una. */
 export function waveLabel(w: Pick<Wave, 'name' | 'label'>): string {
   return w.label.trim() || waveFallback(w)
-}
-
-/** Taie la `max` caractere (puncte de cod, nu unități UTF-16), cu „…". */
-export function truncateLabel(s: string, max = PILL_MAX): string {
-  const chars = Array.from(s)
-  if (chars.length <= max) return s
-  return chars.slice(0, max - 1).join('').trimEnd() + '…'
-}
-
-/** Textul pastilei: activul întreg, celelalte tăiate. */
-export function pillText(w: Pick<Wave, 'name' | 'label'>, active: boolean): string {
-  const label = waveLabel(w)
-  return active ? label : truncateLabel(label)
 }
 
 /** Tooltipul: cifra, eticheta întreagă și cifrele (cu bifatele, dacă diferă). */
@@ -137,41 +118,6 @@ export function moveWave(
   return next
     .map((w, i) => ({ number: w.number, position: slots[i] }))
     .filter((c) => delivery.find((w) => w.number === c.number)?.position !== c.position)
-}
-
-/**
- * Banda pe laptop e UN rând: ce nu încape intră în pastila „Încă N ▾".
- *
- * `widths[i]` = lățimea pastilei de val `i` plus spațiul de după ea, `avail` =
- * locul rămas valurilor (Notițele, „+" și jetoanele de mod sunt deja scăzute),
- * `overflowPillWidth` = pastila „Încă N" cu spațiul ei. Pastilele încap în
- * ordine; dacă nu încap toate, se lasă loc pastilei de preaplin. Valul activ
- * (`activeIdx`, -1 = niciunul: Notițele sunt active) se vede ÎNTOTDEAUNA: dacă
- * ar cădea în meniu, ia locul ultimei pastile vizibile (și al celor de dinainte,
- * cât e nevoie), iar acelea intră în meniu. Fără niciun loc, rămâne doar el.
- */
-export function fitPills(
-  widths: number[],
-  avail: number,
-  activeIdx: number,
-  overflowPillWidth: number,
-): { shown: number[]; overflow: number[] } {
-  const all = widths.map((_, i) => i)
-  const sum = widths.reduce((s, w) => s + w, 0)
-  if (sum <= avail) return { shown: all, overflow: [] }
-  const room = avail - overflowPillWidth
-  const shown: number[] = []
-  let used = 0
-  for (const i of all) {
-    if (used + widths[i] > room) break
-    shown.push(i)
-    used += widths[i]
-  }
-  if (activeIdx >= 0 && activeIdx < widths.length && !shown.includes(activeIdx)) {
-    while (shown.length && used + widths[activeIdx] > room) used -= widths[shown.pop()!]
-    shown.push(activeIdx)
-  }
-  return { shown, overflow: all.filter((i) => !shown.includes(i)) }
 }
 
 /**

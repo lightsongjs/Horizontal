@@ -195,7 +195,7 @@ try {
     await page.keyboard.press('Escape')
   }
 
-  // ── Panoul: descrierea cât textul, rândul de fir sus, citit = văzut ─────
+  // ── Panoul: descrierea cât textul, cine așteaptă, citit = văzut ─────
   // Macheta `design/panel-thread`. Un alt tichet decât cel docat, cu o
   // descriere lungă și un comentariu străin nevăzut.
   const dockedId = decodeURIComponent(new URL(page.url()).pathname.slice(1))
@@ -203,6 +203,7 @@ try {
     const db = JSON.parse(localStorage.getItem('horizontal:v2'))
     const me = db.issues.find((x) => x.id === docked)
     const i = db.issues.find((x) => x.id !== docked && !x.done && x.projectId === me?.projectId)
+    i.createdBy = 'local'; i.assigneeId = null // al meu: altfel nimeni n-ar aștepta de la mine
     i.desc = Array.from({ length: 40 }, (_, k) => `Rândul ${k + 1} al descrierii lungi.`).join('\n')
     const at = new Date(Date.now() - 5 * 60_000).toISOString()
     db.events = [...(db.events ?? []), { id: 'nav-pt1', issueId: i.id, projectId: i.projectId, kind: 'comment', authorId: 'u-altcineva', body: 'Am pus o întrebare în fir.', handoffFrom: null, handoffTo: null, createdAt: at, editedAt: null }]
@@ -214,8 +215,8 @@ try {
   await page.waitForTimeout(800)
   await page.locator('.list-row').filter({ hasText: other.title }).first().click()
   await page.waitForTimeout(1200)
-  const ptRow = page.locator('.split-pane .es-thread')
-  check('panou: rândul de fir sus, necitit', (await ptRow.count()) === 1 && /unread/.test((await ptRow.getAttribute('class')) ?? ''), `${await ptRow.getAttribute('class').catch(() => 'lipsă')}`)
+  const ptTurn = page.locator('.split-pane .turn.mine')
+  check('panou: scrie cine așteaptă, lângă caseta de răspuns', (await ptTurn.count()) === 1 && /întrebare în fir/.test((await ptTurn.textContent()) ?? ''), `${await ptTurn.textContent().catch(() => 'lipsă')}`)
   const descH = async () => (await page.locator('.split-pane .desc-fixed').boundingBox())?.height ?? 0
   const foldedH = await descH()
   const moreBtn = page.locator('.split-pane .desc-more')
@@ -225,17 +226,18 @@ try {
   check('…„Arată tot" o desface, butonul devine „Restrânge"', (await descH()) > foldedH + 100 && /Restrânge/.test((await moreBtn.textContent()) ?? ''), `${Math.round(await descH())}px`)
   await moreBtn.click()
   await page.waitForTimeout(200)
-  await ptRow.click()
+  await ptTurn.locator('.turn-t').click()
   await page.waitForTimeout(900)
   const pt = await page.evaluate((id) => {
     const body = document.querySelector('.split-pane .if-body')
     const th = document.querySelector('.split-pane .thread')
     const db = JSON.parse(localStorage.getItem('horizontal:v2'))
-    return { focus: document.activeElement === th, scrolled: (body?.scrollTop ?? 0) > 0, seen: !!db.seen?.[id] }
+    const last = th?.querySelector('.thread-events > :last-child')?.getBoundingClientRect()
+    const box = body?.getBoundingClientRect()
+    return { inView: !!last && !!box && last.bottom <= box.bottom + 1 && last.top >= box.top - 1, scrolled: (body?.scrollTop ?? 0) > 0, seen: !!db.seen?.[id] }
   }, other.id)
-  check('…atingerea rândului derulează la Fir, cu focus pe fir (nu în casetă)', pt.focus && pt.scrolled, JSON.stringify(pt))
+  check('…atingerea lui arată mesajul', pt.inView && pt.scrolled, JSON.stringify(pt))
   check('…firul văzut e marcat citit', pt.seen, pt.seen ? 'seen scris' : 'nemarcat')
-  check('…iar rândul rămâne „nou" cât stă tichetul deschis', /unread/.test((await ptRow.getAttribute('class')) ?? ''), `${await ptRow.getAttribute('class')}`)
   // Înapoi pe tichetul docat de dinainte, ca restul testului să-l găsească.
   await page.locator('.list-row').first().click()
   await page.waitForTimeout(800)
@@ -325,7 +327,8 @@ try {
     window.__flashObserver.observe(document.body, { childList: true, subtree: true })
     look()
   })
-  await page.locator('.header-refresh-btn').click()
+  await page.locator('.sidebar-more-btn').click()
+  await page.locator('.sidebar-more-menu .fc-mi', { hasText: 'Reîncarcă' }).click()
   await page.waitForTimeout(1500)
   const flash = await page.evaluate(() => {
     window.__flashObserver.disconnect()
@@ -397,6 +400,7 @@ try {
       stillOnList ? 'lista e pe ecran' : `a sărit pe „${await fresh.locator('h1').first().textContent()}"`,
     )
 
+    await fresh.locator('.sh-more').first().click()
     const del = fresh.locator('.sh-delete').first()
     await del.click()
     await fresh.waitForTimeout(300)
@@ -698,14 +702,14 @@ try {
     await kp.waitForTimeout(700)
     const searchOpen = () => kp.locator('.qs-overlay').count().then((n) => n > 0)
     await kp.evaluate(() => window.addEventListener('keydown', (e) => { if (e.key === 'k') window.__ctrlKPrevented = e.defaultPrevented }))
-    await kp.locator('.sidebar-me-name').click()
+    await kp.locator('.sidebar-section-label').first().click()
     await kp.keyboard.press('Control+k')
     await kp.waitForTimeout(300)
     check('Ctrl+K deschide căutarea', (await searchOpen()) && (await kp.evaluate(() => document.activeElement?.classList.contains('qs-input'))), `deschisă=${await searchOpen()}`)
     check('…și browserul nu-și ia combinația', await kp.evaluate(() => window.__ctrlKPrevented === true), String(await kp.evaluate(() => window.__ctrlKPrevented)))
     await kp.keyboard.press('Escape')
     await kp.waitForTimeout(200)
-    await kp.locator('.sidebar-me-name').click()
+    await kp.locator('.sidebar-section-label').first().click()
     await kp.keyboard.press('Control+f')
     await kp.waitForTimeout(250)
     const afterF = await searchOpen()
@@ -842,6 +846,7 @@ try {
   await stale.waitForTimeout(1200)
   await stale.locator('.task-row').first().click()
   await stale.waitForTimeout(1200)
+  await stale.locator('.sh-more').first().click()
   const staleDel = stale.locator('.sh-delete').first()
   await staleDel.click()
   await stale.waitForTimeout(300)
@@ -875,6 +880,7 @@ try {
     const victimTitle = (await bin.locator('.split-pane .sh-title-input').first().inputValue().catch(() => '')).trim()
     const listTitles = () => bin.locator('.list-row .list-title').allTextContents().then((t) => t.map((s) => s.trim()))
     check('coș: un tichet de șters e deschis', /^[A-Z]+-\d+$/.test(victimId) && victimTitle.length > 0, `URL=${victimId}, titlu="${victimTitle}"`)
+    await bin.locator('.split-pane .sh-more').first().click()
     const binDel = bin.locator('.split-pane .sh-delete').first()
     await binDel.click()
     await bin.waitForTimeout(300)
@@ -883,7 +889,7 @@ try {
     check('coș: tichetul șters dispare din „Listă"', !(await listTitles()).includes(victimTitle), `titluri=${(await listTitles()).length}`)
     await bin.waitForTimeout(5500) // după toast: ștergerea e făcută, nu doar ascunsă
 
-    await bin.locator('.sidebar-theme-btn[aria-label="Setări"]').click()
+    await bin.locator('.sidebar-settings').click()
     await bin.waitForTimeout(400)
     await bin.locator('.app-settings-trash').click()
     await bin.waitForTimeout(700)
@@ -1203,7 +1209,9 @@ try {
 
   await openTask()
   const titleBefore = await tel.locator('.edit-sheet .es-title').inputValue()
-  await tel.locator('.edit-sheet .qs-more').click()
+  await tel.locator('.edit-sheet .es-more').first().click()
+  await tel.waitForTimeout(300)
+  await tel.locator('.fc-sheet .qs-more').click()
   await tel.waitForTimeout(900)
   const fullTitle = await tel.locator('.sheet.on .sh-title-input').first().inputValue().catch(() => null)
   check('„…" deschide formularul complet pe același tichet', fullTitle === titleBefore, `titlu="${fullTitle}"`)
@@ -1226,11 +1234,17 @@ try {
   })
   const pinTitle = 'Sarcină pentru foaia de tichet'
   await openTask()
-  await tel.locator('.edit-sheet .es-pin').click()
+  await tel.locator('.edit-sheet .es-more').first().click()
+  await tel.waitForTimeout(300)
+  await tel.locator('.fc-sheet .es-pin').click()
   await tel.waitForTimeout(500)
   const pinnedAt = await tel.evaluate((t) => JSON.parse(localStorage.getItem('horizontal:v2')).issues.find((i) => i.title === t)?.pinnedAt, pinTitle)
   check('fixare: piuneza din foaie scrie `pinnedAt`', typeof pinnedAt === 'string', JSON.stringify(pinnedAt))
-  check('…butonul arată starea', (await tel.locator('.edit-sheet .es-pin.on').count()) === 1, 'pornit')
+  await tel.locator('.edit-sheet .es-more').first().click()
+  await tel.waitForTimeout(300)
+  check('…meniul arată starea', (await tel.locator('.fc-sheet .es-pin.on').count()) === 1, 'pornit')
+  await tel.keyboard.press('Escape')
+  await tel.waitForTimeout(200)
   await tel.keyboard.press('Escape')
   await tel.waitForTimeout(600)
   const pg = await pinGroup()
@@ -1329,11 +1343,10 @@ try {
   await tel.waitForTimeout(400)
 
   // ── Rândul de fir din foaia de tichet ──────────────────────────────────
-  // Fără evenimente: nimic. Cu un comentariu al altcuiva, nevăzut: rândul
-  // necitit, cu textul. Atingerea → formularul complet derulat la Fir, cu
-  // „nou", FĂRĂ focus în caseta de răspuns; încărcarea firului îl face citit.
+  // Conversația stă chiar în foaie, cu „mesaj nou”, iar caseta de răspuns e
+  // fixă jos, FĂRĂ focus. Cine așteaptă scrie deasupra ei.
   await openTask()
-  check('fir gol: foaia n-are rândul de fir', (await tel.locator('.edit-sheet .es-thread').count()) === 0, 'fără `.es-thread`')
+  check('fir gol: nimeni nu așteaptă', (await tel.locator('.edit-sheet .turn').count()) === 0 && (await tel.locator('.edit-sheet .sh-foot .thread-compose').count()) === 1, 'doar caseta')
   await tel.keyboard.press('Escape')
   await tel.waitForTimeout(500)
   await tel.evaluate((t) => {
@@ -1350,30 +1363,29 @@ try {
   await tel.reload({ waitUntil: 'networkidle' })
   await tel.waitForTimeout(1600)
   await openTask()
-  const thRow = tel.locator('.edit-sheet .es-thread')
-  check('comentariu nevăzut: rândul de fir necitit', (await thRow.count()) === 1 && /unread/.test((await thRow.getAttribute('class')) ?? ''), `${await thRow.getAttribute('class').catch(() => 'lipsă')}`)
-  check('…cu textul și numărul', /staging/.test((await thRow.textContent()) ?? '') && /7/.test((await tel.locator('.edit-sheet .es-thread-n').textContent()) ?? ''), JSON.stringify(await thRow.textContent()))
+  const turn = tel.locator('.edit-sheet .turn.mine')
+  check('comentariu al altcuiva: scrie cine așteaptă, cu textul', (await turn.count()) === 1 && /așteaptă răspunsul tău/.test((await turn.textContent()) ?? '') && /staging/.test((await turn.textContent()) ?? ''), JSON.stringify(await turn.textContent().catch(() => null)))
+  check('…cu „mesaj nou" deasupra necititului', (await tel.locator('.edit-sheet .thread-new').count()) === 1, `${await tel.locator('.edit-sheet .thread-new').count()} separatoare`)
+  check('…fără focus în caseta de răspuns', !(await tel.evaluate(() => document.activeElement?.classList.contains('thread-textarea'))), 'fără tastatură')
   await tel.locator('.edit-sheet .es-title').focus()
   await tel.waitForTimeout(200)
-  check('cu titlul în focus rândul se ascunde', (await thRow.count()) === 0, 'ascuns')
+  check('cu titlul în focus caseta se ascunde', !(await tel.locator('.edit-sheet .sh-foot').isVisible()), 'ascunsă')
   await tel.locator('.edit-sheet .es-title').evaluate((el) => el.blur())
   await tel.waitForTimeout(300)
-  await thRow.click()
-  await tel.waitForTimeout(1200)
-  check('atingerea deschide formularul complet', (await tel.locator('.sheet.on .thread').count()) === 1 && !(await editOpen()), 'formular cu fir')
-  check('…cu „nou" deasupra necititului', (await tel.locator('.sheet.on .thread-new').count()) === 1, `${await tel.locator('.sheet.on .thread-new').count()} separatoare`)
-  const seen = await tel.evaluate(() => {
-    const el = document.querySelector('.sheet.on .thread-new')
-    const r = el?.getBoundingClientRect()
-    return { inView: !!r && r.top >= 0 && r.bottom <= innerHeight, focus: document.activeElement?.className ?? '' }
-  })
-  check('…derulat la fir', seen.inView, seen.inView ? 'separatorul în ecran' : 'în afara ecranului')
-  check('…fără focus în caseta de răspuns', !/thread-textarea/.test(seen.focus), `activ="${seen.focus}"`)
+  await tel.locator('.edit-sheet .thread-textarea').fill('Ciornă păstrată')
   await tel.goBack()
   await tel.waitForTimeout(700)
-  check('Back închide formularul, rămâi pe „Azi"', (await tel.locator('.sheet.on').count()) === 0 && (await telOnAzi()), `URL=${new URL(tel.url()).pathname}`)
   await openTask()
-  check('firul încărcat l-a făcut citit', /\bread\b/.test((await thRow.getAttribute('class').catch(() => '')) ?? ''), `${await thRow.getAttribute('class').catch(() => 'lipsă')}`)
+  check('ciorna răspunsului rămâne după închidere', (await tel.locator('.edit-sheet .thread-textarea').inputValue()) === 'Ciornă păstrată', await tel.locator('.edit-sheet .thread-textarea').inputValue())
+  await tel.locator('.edit-sheet .thread-textarea').fill('')
+  await tel.locator('.edit-sheet .turn-x').click()
+  await tel.waitForTimeout(200)
+  check('✕ ascunde cine așteaptă', (await turn.count()) === 0, 'ascuns')
+  await tel.goBack()
+  await tel.waitForTimeout(700)
+  await openTask()
+  const seenNow = await tel.evaluate((t) => { const db = JSON.parse(localStorage.getItem('horizontal:v2')); return !!db.seen?.[db.issues.find((x) => x.title.startsWith(t)).id] }, TITLE)
+  check('firul văzut l-a făcut citit', seenNow && (await tel.locator('.edit-sheet .thread-new').count()) === 0, `seen=${seenNow}`)
   await tel.keyboard.press('Escape')
   await tel.waitForTimeout(400)
   await tel.close()
@@ -1870,8 +1882,8 @@ try {
     await bp.waitForTimeout(800)
     await bp.locator('.tab', { hasText: /^List/ }).first().click()
     await bp.waitForTimeout(500)
-    const band = await bp.locator('.wb-pills').boundingBox()
-    check('banda de valuri e pe ecran (proiectul are 2 valuri)', Boolean(band), band ? `${Math.round(band.x)}px de la margine` : 'lipsește')
+    const band = await bp.locator('header .tabs').boundingBox()
+    check('rândul cu sprintul și vederile e pe ecran', Boolean(band), band ? `${Math.round(band.x)}px de la margine` : 'lipsește')
     if (band) {
       const t = await touchApi(bp)
       const y = band.y + band.height / 2
@@ -2004,7 +2016,10 @@ try {
       const { tap, center } = await touchApi(tp)
       let scope = '.edit-sheet'
       if (full) {
-        const m = await center(tp.locator('.edit-sheet .qs-more'))
+        const d = await center(tp.locator('.edit-sheet .es-more').first())
+        await tap(d.x, d.y)
+        await tp.waitForTimeout(400)
+        const m = await center(tp.locator('.fc-sheet .qs-more'))
         await tap(m.x, m.y)
         await tp.waitForTimeout(900)
         scope = '.sheet.on'
@@ -2081,7 +2096,10 @@ try {
       const { tap, center } = await touchApi(tp)
       let scope = '.edit-sheet'
       if (full) {
-        const m = await center(tp.locator('.edit-sheet .qs-more'))
+        const d = await center(tp.locator('.edit-sheet .es-more').first())
+        await tap(d.x, d.y)
+        await tp.waitForTimeout(400)
+        const m = await center(tp.locator('.fc-sheet .qs-more'))
         await tap(m.x, m.y)
         await tp.waitForTimeout(900)
         scope = '.sheet.on'
@@ -2299,7 +2317,9 @@ try {
     const before = new URL(mv.url()).pathname
     check('mutare: foaia de tichet deschisă pe ID-ul vechi', /^\/EX-\d+$/.test(before), `URL=${before}`)
     const depth = await mv.evaluate(() => history.length)
-    await mv.locator('.edit-sheet button.qs-proj').click()
+    await mv.locator('.edit-sheet .es-more').first().click()
+    await mv.waitForTimeout(300)
+    await mv.locator('.fc-sheet .es-move').click()
     await mv.waitForTimeout(400)
     const names = await mv.locator('.move-sheet .mv-item').allTextContents()
     check('mutare: foaia mică arată celelalte proiecte', names.length === 1 && /Apologetica/.test(names[0]), JSON.stringify(names))
@@ -2311,20 +2331,20 @@ try {
     check('mutare: URL rescris, fără intrare nouă', new URL(mv.url()).pathname === '/APO-01' && (await mv.evaluate(() => history.length)) === depth, `URL=${new URL(mv.url()).pathname}, istoric ${depth} → ${await mv.evaluate(() => history.length)}`)
     const toast = (await mv.locator('.toast').textContent().catch(() => '')) ?? ''
     check('mutare: confirmarea spune unde și cu ce număr', toast.includes('Mutat în „Apologetica" ca APO-01.'), JSON.stringify(toast))
-    const chip = (await mv.locator('.edit-sheet .qs-proj').textContent().catch(() => '')) ?? ''
-    check('mutare: jetonul arată proiectul nou', /Apologetica/.test(chip), JSON.stringify(chip))
 
     // „…" → formularul complet, apoi înapoi în Exemplu din meniul de lângă ID.
-    await mv.locator('.edit-sheet .qs-more').click()
+    await mv.locator('.edit-sheet .es-more').first().click()
+    await mv.waitForTimeout(300)
+    await mv.locator('.fc-sheet .qs-more').click()
     await mv.waitForTimeout(700)
-    await mv.locator('.sheet.on .sh-move-btn').click()
+    await mv.locator('.sheet.on .sh-more').click()
+    await mv.waitForTimeout(300)
+    await mv.locator('.fc-sheet .sh-move-item').click()
     await mv.waitForTimeout(400)
     await mv.locator('.fc-sheet .mv-item', { hasText: 'Exemplu' }).click()
     await mv.waitForTimeout(900)
     const formId = (await mv.locator('.sheet.on .sh-id').textContent().catch(() => ''))?.trim()
     check('mutare din formular: formularul urmează tichetul', /^EX-\d+$/.test(formId ?? '') && new URL(mv.url()).pathname === `/${formId}`, `ID=${formId} URL=${new URL(mv.url()).pathname}`)
-    const formProj = (await mv.locator('.sheet.on .sh-move-btn').textContent().catch(() => '')) ?? ''
-    check('…remontat pe proiectul țintă', /Exemplu/.test(formProj), JSON.stringify(formProj))
 
     await mv.goBack()
     await mv.waitForTimeout(700)
@@ -2340,7 +2360,8 @@ try {
     const rf = await browser.newPage({ viewport: { width: 1440, height: 900 } })
     await rf.goto(`${BASE}/EX-02`, { waitUntil: 'networkidle' })
     await rf.waitForTimeout(1200)
-    await rf.locator('.sh-move-btn').first().click()
+    await rf.locator('.sh-more').first().click()
+    await rf.locator('.sh-menu .sh-move-item').click()
     await rf.waitForTimeout(400)
     const why = (await rf.locator('.mv-pop .mv-why').textContent().catch(() => '')) ?? ''
     check('mutare refuzată: motivul în locul listei', why.includes('Nu se poate muta EX-02: are dependențe'), JSON.stringify(why))
@@ -2677,8 +2698,8 @@ try {
       await dp.waitForTimeout(700)
       await dp.locator('.tab', { hasText: /^List/ }).first().click()
       await dp.waitForTimeout(500)
-      const band = await dp.locator('.wb-pills').count()
-      check(`vim dd docat (${label}): banda e ${waves ? 'prezentă' : 'absentă'}`, waves ? band > 0 : band === 0, `${band} benzi`)
+      const band = await dp.locator('.sprint-btn').count()
+      check(`vim dd docat (${label}): sprintul e în antet`, band === 1, `${band} butoane`)
       const stored = () => dp.evaluate(() => JSON.parse(localStorage.getItem('horizontal:v2')).issues.map((i) => i.id))
       const paneOpen = () => dp.evaluate(() => !!document.querySelector('.split-pane:not([hidden]) .sh-title-input'))
       const r0 = await listRows(dp)
@@ -2785,7 +2806,7 @@ try {
       await up.waitForTimeout(900)
       await keys(up, 'h', '!')
       await up.waitForTimeout(800)
-      const chip = await up.locator('.split-pane .fc-chip.urgent').count()
+      const chip = await up.locator('.split-pane .sh-bolt.on').count()
       const saveDirty = await up.locator('.split-pane .sh-save.dirty').count()
       check('docat curat: ! din listă se vede în panou, fără „nesalvat"', chip === 1 && saveDirty === 0 && (await inDb())?.urgent === true, `jeton=${chip}, nesalvat=${saveDirty}`)
       const t = up.locator('.split-pane .sh-title-input').first()
@@ -2799,7 +2820,7 @@ try {
       await up.waitForTimeout(300)
       await up.locator('.ctx-menu [role="menuitem"]', { hasText: /urgent/i }).first().click()
       await up.waitForTimeout(800)
-      check('…și click dreapta → Urgent se vede în panou', (await up.locator('.split-pane .fc-chip.urgent').count()) === 0 && (await inDb())?.urgent === false, `urgent=${(await inDb())?.urgent}`)
+      check('…și click dreapta → Urgent se vede în panou', (await up.locator('.split-pane .sh-bolt.on').count()) === 0 && (await inDb())?.urgent === false, `urgent=${(await inDb())?.urgent}`)
       await up.close()
     }
 
@@ -2864,7 +2885,7 @@ try {
       await wp.locator('.tab', { hasText: /^List/ }).first().click()
       await wp.waitForTimeout(500)
       await wp.locator('h1').first().click().catch(() => {})
-      const aw = () => wp.locator('.wb-pills [aria-selected="true"]').first().textContent().catch(() => null)
+      const aw = () => wp.locator('.sprint-btn').textContent().catch(() => null)
       const a0 = await aw()
       await wp.keyboard.press(']')
       await wp.waitForTimeout(400)
@@ -2890,7 +2911,7 @@ try {
     await op.locator('.tab', { hasText: /^List/ }).first().click()
     await op.waitForTimeout(500)
     await op.locator('h1').first().click().catch(() => {})
-    const activeWave = () => op.locator('.wb-pills [aria-selected="true"]').first().textContent().catch(() => null)
+    const activeWave = () => op.locator('.sprint-btn').textContent().catch(() => null)
     const w0 = await activeWave()
     await op.keyboard.press('.')
     await op.waitForTimeout(400)
@@ -2922,9 +2943,16 @@ try {
     await ap.waitForTimeout(800)
     await ap.locator('.tab', { hasText: /^List/ }).first().click()
     await ap.waitForTimeout(500)
-    const pill = (n) => ap.locator(`.wb-pills .wb-pill[data-wave="${n}"]`)
-    check('arhivă: valul 3 e în bandă la început', (await pill(3).count()) === 1, `${await pill(3).count()}`)
-    await pill(3).dblclick()
+    // Sprinturile din meniul din antet; `inMenu` îl deschide, numără și îl închide.
+    const inMenu = async (n) => {
+      await ap.locator('.sprint-btn').click()
+      const c = await ap.locator(`.sprint-menu [data-wave="${n}"]`).count()
+      await ap.keyboard.press('Escape')
+      return c
+    }
+    const manage = async () => { await ap.locator('.sprint-btn').click(); await ap.locator('.sprint-manage').click() }
+    check('arhivă: valul 3 e în bandă la început', (await inMenu(3)) === 1, `văzut în meniu`)
+    await manage()
     await ap.waitForTimeout(500)
     const del = (n) => ap.locator(`.sheet.on .we[data-wave="${n}"] .we-del`)
     check('arhivă: pe un val doar cu tichete gata, coșul devine „Arhivează"', /Arhivează/.test((await del(3).getAttribute('aria-label')) ?? ''), String(await del(3).getAttribute('aria-label')))
@@ -2936,27 +2964,28 @@ try {
     await del(3).click()
     await ap.waitForTimeout(600)
     const stored = () => ap.evaluate(() => JSON.parse(localStorage.getItem('horizontal:v2')).waves.find((w) => w.projectId === 'demo' && w.number === 3)?.archivedAt ?? null)
-    check('arhivă: „Sigur?" îl arhivează — iese din bandă, apare sub „Arhivate"', (await pill(3).count()) === 0 && !!(await stored()) && /Arhivate \(1\)/.test(await ap.locator('.sheet.on .we-arch-toggle').textContent().catch(() => '')), `pastile=${await pill(3).count()}, bază=${await stored()}`)
+    check('arhivă: „Sigur?" îl arhivează — iese din bandă, apare sub „Arhivate"', !!(await stored()) && /Arhivate \(1\)/.test(await ap.locator('.sheet.on .we-arch-toggle').textContent().catch(() => '')), `bază=${await stored()}`)
     await ap.keyboard.press('Escape')
     await ap.reload({ waitUntil: 'networkidle' })
     await ap.waitForTimeout(900)
-    check('…și rămâne arhivat după reîncărcare; tichetul gata e tot în bază', (await pill(3).count()) === 0 && (await ap.evaluate(() => JSON.parse(localStorage.getItem('horizontal:v2')).issues.some((i) => i.id === 'EX-93'))), `pastile=${await pill(3).count()}`)
-    await pill(1).dblclick()
+    check('…și rămâne arhivat după reîncărcare; tichetul gata e tot în bază', (await inMenu(3)) === 0 && (await ap.evaluate(() => JSON.parse(localStorage.getItem('horizontal:v2')).issues.some((i) => i.id === 'EX-93'))), `pastile=văzut în meniu`)
+    await manage()
     await ap.waitForTimeout(500)
     await ap.locator('.sheet.on .we-arch-toggle').click()
     await ap.locator('.sheet.on .we-arch[data-wave="3"] .we-arch-act', { hasText: 'Deschide' }).click()
     await ap.waitForTimeout(700)
-    check('arhivă: „Deschide" îl arată în bandă, marcat, activ', (await ap.locator('.wb-pills .wb-pill.archived[data-wave="3"][aria-selected="true"]').count()) === 1 && (await ap.locator('.sheet.on').count()) === 0, `${await ap.locator('.wb-pills .wb-pill.archived').count()} pastile arhivate`)
+    check('arhivă: „Deschide" îl arată în bandă, marcat, activ', (await ap.locator('.sprint-btn.archived[data-wave="3"]').count()) === 1 && (await ap.locator('.sheet.on').count()) === 0, `${await ap.locator('.sprint-btn').getAttribute('data-wave')}`)
     check('…cu tichetul lui gata la vedere', (await ap.locator('main', { hasText: 'Gata în valul 3' }).count()) > 0, 'EX-93')
-    await pill(1).click()
+    await ap.locator('.sprint-btn').click()
+    await ap.locator('.sprint-menu [data-wave="1"]').click()
     await ap.waitForTimeout(500)
-    check('…iar la plecarea de pe el dispare iar', (await pill(3).count()) === 0, `${await pill(3).count()}`)
-    await pill(1).dblclick()
+    check('…iar la plecarea de pe el dispare iar', (await inMenu(3)) === 0, `văzut în meniu`)
+    await manage()
     await ap.waitForTimeout(500)
     await ap.locator('.sheet.on .we-arch-toggle').click()
     await ap.locator('.sheet.on .we-arch[data-wave="3"] .we-arch-act', { hasText: 'Scoate' }).click()
     await ap.waitForTimeout(600)
-    check('arhivă: „Scoate" îl readuce în bandă și în listă', (await pill(3).count()) === 1 && (await stored()) === null && (await ap.locator('.sheet.on .we[data-wave="3"] .we-del').count()) === 1, `pastile=${await pill(3).count()}, bază=${await stored()}`)
+    check('arhivă: „Scoate" îl readuce în bandă și în listă', (await stored()) === null && (await ap.locator('.sheet.on .we[data-wave="3"] .we-del').count()) === 1, `bază=${await stored()}`)
     await ap.close()
   }
 
@@ -2970,7 +2999,8 @@ try {
     await sp.waitForTimeout(800)
     await sp.locator('.tab', { hasText: /^List/ }).first().click()
     await sp.waitForTimeout(500)
-    await sp.locator('.wb-pills .wb-pill[data-wave="1"]').dblclick()
+    await sp.locator('.sprint-btn').click()
+    await sp.locator('.sprint-manage').click()
     await sp.waitForTimeout(500)
     check('sprinturi: foaia se cheamă „Sprinturi"', (await sp.locator('.sheet.on .sheet-head h2').textContent().catch(() => '')) === 'Sprinturi', String(await sp.locator('.sheet.on .sheet-head h2').textContent().catch(() => null)))
     const pickDate = async (iso) => {
@@ -2985,7 +3015,8 @@ try {
     check('sprinturi: data aleasă dă sprintul „dd/mm/yy", iar 12/11 intră înaintea lui 19/11', i12 >= 0 && i19 === i12 + 1, order.join(' · '))
     await sp.keyboard.press('Escape')
     await sp.waitForTimeout(400)
-    const pills = await sp.locator('.wb-pills .wb-pill .lb').allTextContents()
+    await sp.locator('.sprint-btn').click()
+    const pills = await sp.locator('.sprint-menu [data-wave] .fc-mi-t').allTextContents()
     check('…și banda arată data ca etichetă, în aceeași ordine', pills.indexOf('12/11/26') >= 0 && pills.indexOf('19/11/26') === pills.indexOf('12/11/26') + 1, pills.join(' · '))
     await sp.close()
   }
@@ -3034,6 +3065,7 @@ try {
     await sp.waitForTimeout(900)
     const id = new URL(sp.url()).pathname.slice(1)
     const hist0 = await sp.evaluate(() => history.length)
+    await sp.locator('.split-pane .sh-more').click()
     check('split: butonul din antetul tichetului docat, de la 1200px', (await sp.locator('.split-pane .sh-split').count()) === 1, `${await sp.locator('.split-pane .sh-split').count()} buton(e)`)
     await sp.locator('.split-pane .sh-split').click()
     await sp.waitForTimeout(2500)
@@ -3144,7 +3176,7 @@ try {
     await sp.waitForTimeout(2500)
     check('split: pornirea din bara laterală', (await sp.locator('.split-pane-frame iframe').count()) === 2 && (await crumb('L')) === 'Azi' && (await crumb('R')) === 'Azi', `L=${await crumb('L')}, R=${await crumb('R')}`)
     // Ctrl+K din bara gazdei: căutarea se deschide în panoul cu focus.
-    await sp.locator('.sidebar-me-name').click()
+    await sp.locator('.sidebar-section-label').first().click()
     await sp.keyboard.press('Control+k')
     await sp.waitForTimeout(800)
     const qsIn = async (id) => (await pane(id)?.locator('.qs-overlay').count()) ?? 0

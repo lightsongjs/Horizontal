@@ -3,9 +3,10 @@ import type React from 'react'
 import { useHorizontal } from '../store'
 import { useUI } from '../ui'
 import { useAuth } from '../auth'
-import { swallowNextClick, useCanWrite, useCanWriteFn } from '../hooks'
+import { swallowNextClick } from '../hooks'
 import { SMART_LISTS, type SmartListKind } from './SmartListView'
 import { Icon } from './Icon'
+import { ChipPop } from './ChipPop'
 import { repository } from '../data'
 import { logoutPlan } from '../lib/logoutPlan'
 import { getAndroidBridge } from '../lib/androidBridge'
@@ -13,7 +14,6 @@ import { ProjectMark } from './ProjectMark'
 import { livePins, movePin, pinKey, type PinKind } from '../lib/pins'
 import { useReorderDrag } from './reorderDrag'
 import { PinGlyph, PinMenu, pinLabel, pinTarget, type MenuTarget } from './NavMenu'
-import { initialsOf } from './Drawer'
 import { inboxProjectId } from '../lib/captureTokens'
 import { inboxFirst, reorderWithInboxFirst } from '../lib/projectOrder'
 import type { NavAction, SidebarMarks } from '../lib/paneProtocol'
@@ -47,6 +47,9 @@ interface SidebarProps {
   /** „Împarte ecranul" (panoul dublu), jos în bară; doar de la 1200px. */
   onSplit?: () => void
   /** „Fereastră nouă" (`newWindowOpener`) — lipsă: fără buton (telefon, APK, cutie veche, panou). */
+  /** „Reîncarcă” și „Taste și ajutor” din „⋯” (lipsesc în gazda panoului dublu). */
+  onRefresh?: () => void
+  onInfo?: () => void
   onNewWindow?: () => void
   /**
    * Panoul dublu: bara e a GAZDEI și conduce panoul cu focus. Locul „pe ecran"
@@ -63,10 +66,14 @@ interface SidebarProps {
   }
 }
 
-export function Sidebar({ showUsers = false, onNavigate, smartList = null, onSmartList, inboxActive = false, inboxUnread = 0, inboxTotal = 0, onInbox, filterId = null, onFilter, onFilterForm, onSearch, onSplit, onNewWindow, split }: SidebarProps = {}) {
+export function Sidebar({ showUsers = false, onNavigate, smartList = null, onSmartList, inboxActive = false, inboxUnread = 0, inboxTotal = 0, onInbox, filterId = null, onFilter, onFilterForm, onSearch, onSplit, onNewWindow, onRefresh, onInfo, split }: SidebarProps = {}) {
   const { projects, project: storeProject, openCountByProject, selectProject, reorderProjects, smartLists, reportError, pins, movePins, savedFilters, filterCounts, assignees, myAssigneeId } = useHorizontal()
   // Meniul de fixare: click dreapta pe un rând, sau ⋮ pe rândul de proiect.
   const [menu, setMenu] = useState<MenuTarget | null>(null)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const footRef = useRef<HTMLDivElement>(null)
+  const moreRef = useRef<HTMLButtonElement>(null)
+  const closeMore = (returnFocus: boolean) => { setMoreOpen(false); if (returnFocus) moreRef.current?.focus() }
   const menuAt = (kind: PinKind, ref: string, label: string) => (e: React.MouseEvent) => {
     e.preventDefault()
     setMenu({ kind, ref, label, at: { x: e.clientX, y: e.clientY } })
@@ -142,7 +149,6 @@ export function Sidebar({ showUsers = false, onNavigate, smartList = null, onSma
   }
   const ui = useUI()
   const openNewProject = split ? () => split.onNav({ type: 'new-project' }) : ui.openNewProject
-  const openNewIssue = split ? () => split.onNav({ type: 'new-issue' }) : ui.openNewIssue
   const openAppSettings = split ? () => split.onNav({ type: 'settings' }) : ui.openAppSettings
   const { enabled, signOut, session, isAdmin } = useAuth()
   const who = assignees.find((a) => a.id === myAssigneeId)?.name ?? session?.user.email ?? 'Local'
@@ -182,17 +188,6 @@ export function Sidebar({ showUsers = false, onNavigate, smartList = null, onSma
     // ar suna mai departe mementourile contului vechi. Tot DUPĂ signOut-ul reușit.
     await android?.signOut().catch(() => {})
   }
-  const canWriteStore = useCanWrite()
-  const canWriteFn = useCanWriteFn()
-  const canWrite = split ? (project ? canWriteFn(project.id) : false) : canWriteStore
-  // Cromul de proiect al piciorului de sidebar e legat de proiectul DESCHIS ca
-  // ecran, nu de orice proiect încărcat în store — o pasă docată deschisă din
-  // „Ale mele" încarcă proiectul ei ca formularul să funcționeze, fără să te
-  // mute pe boardul lui. Fără gardă, un click pe „Tichet nou" ar fi creat un
-  // tichet ÎN PROIECTUL STRĂIN, exact scurgerea reparată la FAB și la taste.
-  const projectChrome = offProject ? null : project
-  // "Tichet nou" needs write access to the open project; "Proiect nou" is admin-only.
-  const showNewBtn = projectChrome ? canWrite : isAdmin
   const dragId = useRef<string | null>(null)
   const [dragOver, setDragOver] = useState<string | null>(null)
   const [filter, setFilter] = useState<'all' | 'personal' | 'work'>('all')
@@ -216,18 +211,6 @@ export function Sidebar({ showUsers = false, onNavigate, smartList = null, onSma
 
   return (
     <aside className="sidebar">
-      {/* Cine ești, apoi căutarea — ca în sertarul de pe telefon. Sub nume,
-          vârsta buildului: a ajuns ultimul push aici? (`BuildAge`) */}
-      <div className="sidebar-me">
-        <span className="dr-avatar" aria-hidden="true">{initialsOf(who)}</span>
-        <span className="sidebar-me-who">
-          <span className="sidebar-me-name">{who}</span>
-          <BuildAge />
-        </span>
-        <button className="sidebar-theme-btn" onClick={openAppSettings} aria-label="Setări" title="Setări">
-          <Icon name="settingsApp" size={16} />
-        </button>
-      </div>
       {onSearch && (
         <button className="sidebar-search" onClick={onSearch}>
           <Icon name="search" size={15} />
@@ -434,16 +417,11 @@ export function Sidebar({ showUsers = false, onNavigate, smartList = null, onSma
 
       </div>
 
-      <div className="sidebar-footer-row">
-        {showNewBtn && (
-          <button
-            className="sidebar-new-btn"
-            onClick={projectChrome ? openNewIssue : openNewProject}
-          >
-            <span className="sidebar-new-plus">+</span>
-            {projectChrome ? 'Tichet nou' : 'Proiect nou'}
-          </button>
-        )}
+      <div className="sidebar-footer-row" ref={footRef}>
+        <button className="sidebar-nav-item sidebar-settings" onClick={openAppSettings}>
+          <span className="sidebar-nav-icon"><Icon name="settingsApp" size={17} /></span>
+          <span>Setări</span>
+        </button>
         {(split || onSplit) && (
           <button
             className={`sidebar-theme-btn sidebar-split-btn${split?.focusIx !== null && split ? ' on' : ''}`}
@@ -452,18 +430,36 @@ export function Sidebar({ showUsers = false, onNavigate, smartList = null, onSma
             aria-label={split && split.focusIx !== null ? 'Un singur panou' : 'Împarte ecranul'}
             title={split && split.focusIx !== null ? 'Un singur panou' : 'Împarte ecranul'}
           >
-            <Icon name="split" size={15} />
+            <Icon name="split" size={16} />
           </button>
         )}
-        {onNewWindow && (
-          <button className="sidebar-theme-btn" onClick={onNewWindow} aria-label="Fereastră nouă" title="Fereastră nouă (Ctrl+Shift+N)">
-            <Icon name="newWindow" size={15} />
-          </button>
-        )}
-        {enabled && (
-          <button className="sidebar-theme-btn" onClick={() => void onSignOut().catch((e) => reportError(e instanceof Error ? e.message : String(e)))} aria-label="Deconectare" title="Deconectare">
-            <Icon name="logout" size={15} />
-          </button>
+        <button ref={moreRef} className="sidebar-theme-btn sidebar-more-btn" onClick={() => setMoreOpen((o) => !o)} aria-haspopup="menu" aria-expanded={moreOpen} aria-label="Mai multe" title="Mai multe">
+          <Icon name="more" size={17} />
+        </button>
+        {moreOpen && (
+          <ChipPop anchor={moreRef.current} rowRef={footRef} sheet={false} role="menu" label="Mai multe" align="end" className="sidebar-more-menu" onClose={closeMore}>
+            <div className="sidebar-more-who">{who}<BuildAge /></div>
+            {onRefresh && (
+              <button type="button" role="menuitem" className="fc-mi" onClick={() => { closeMore(false); onRefresh() }}>
+                <Icon name="refresh" size={15} /><span className="fc-mi-t">Reîncarcă</span>
+              </button>
+            )}
+            {onInfo && (
+              <button type="button" role="menuitem" className="fc-mi" onClick={() => { closeMore(false); onInfo() }}>
+                <Icon name="help" size={15} /><span className="fc-mi-t">Taste și ajutor</span>
+              </button>
+            )}
+            {onNewWindow && (
+              <button type="button" role="menuitem" className="fc-mi" onClick={() => { closeMore(false); onNewWindow() }}>
+                <Icon name="newWindow" size={15} /><span className="fc-mi-t">Fereastră nouă</span>
+              </button>
+            )}
+            {enabled && (
+              <button type="button" role="menuitem" className="fc-mi" onClick={() => { closeMore(false); void onSignOut().catch((e) => reportError(e instanceof Error ? e.message : String(e))) }}>
+                <Icon name="logout" size={15} /><span className="fc-mi-t">Deconectare</span>
+              </button>
+            )}
+          </ChipPop>
         )}
       </div>
       {menu && (

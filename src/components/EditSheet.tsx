@@ -21,10 +21,10 @@ import { DescFold } from './DescFold'
 import type { EditorHandle } from './MarkdownEditor'
 import { FormatBar } from './FormatBar'
 import { AttachButton, ThumbRow, attachBlocked, useTicketFiles } from './SheetFiles'
-import { ProjectMark } from './ProjectMark'
 import { displayIssueId, isTempIssueId } from '../lib/issueId'
+import { waveLabel } from '../lib/waveBar'
 import { MoveProjectSheet } from './MoveProject'
-import { SheetThreadRow } from './SheetThreadRow'
+import { Thread } from './Thread'
 import { ChipPop } from './ChipPop'
 import { DuePanel } from './DuePanel'
 
@@ -71,6 +71,8 @@ const normalizeWith = (held: () => boolean): Normalize<EditFields> => (field, va
 
 /** Ca în `QuickSheet`: o atingere pe un buton nu ia focusul (tastatura rămâne cum e). */
 const keepFocus = (e: PointerEvent) => e.preventDefault()
+/** Foaia citește persoana din store și păstrează singură ciorna răspunsului. */
+const ignore = () => {}
 
 /**
  * Un tichet existent, deschis pe telefon: aceeași foaie ca adăugarea rapidă,
@@ -103,7 +105,7 @@ export function EditSheet({ issueId }: { issueId: string }) {
 }
 
 function EditBody({ issue }: { issue: Issue }) {
-  const { projects, assignees, assigneeShort, updateIssue, toggleDone, byId } = useHorizontal()
+  const { projects, assignees, assigneeShort, updateIssue, toggleDone, byId, waves, themes } = useHorizontal()
   const { closeSheet, expandIssue, showToast, pushSheet } = useUI()
   const canWrite = useCanWriteIn(issue.projectId)
   // ID-ul de acum, nu cel de la montare: un tichet creat offline primește
@@ -153,12 +155,17 @@ function EditBody({ issue }: { issue: Issue }) {
   const barRef = useRef<HTMLDivElement>(null)
   const dueAnchor = useRef<HTMLElement | null>(null)
   const [moveOpen, setMoveOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const moreRef = useRef<HTMLButtonElement>(null)
+  const metaRef = useRef<HTMLDivElement>(null)
+  const [foot, setFoot] = useState<HTMLElement | null>(null)
+  const closeMore = (back: boolean) => { setMoreOpen(false); if (back) moreRef.current?.focus() }
   // Mutarea cere scriere pe sursă (ținta o filtrează selectorul) și un număr
   // real: `HZ-~…` încă n-a ajuns pe server.
   const canMove = canWrite && !isTempIssueId(issue.id)
   const descRef = useRef<EditorHandle>(null)
   const [descFocus, setDescFocus] = useState(false)
-  // Cu tastatura sus (titlu sau descriere în focus) rândul de fir se ascunde:
+  // Cu tastatura sus (titlu sau descriere în focus) caseta de răspuns se ascunde:
   // scrii, nu citești, iar spațiul e al textului.
   const [titleFocus, setTitleFocus] = useState(false)
   const titleRef = useRef<HTMLTextAreaElement>(null)
@@ -167,12 +174,12 @@ function EditBody({ issue }: { issue: Issue }) {
   // `#HZ-12` din descriere: cardul tichetului, dacă e încărcat.
   const openRef = (id: string) => (byId[id] ? pushSheet({ kind: 'issue', issueId: id }) : showToast(`${id} nu e încărcat — deschide-i proiectul.`))
 
-  const toFull = async (at?: 'thread') => {
+  const toFull = async () => {
     // Formularul complet își citește câmpurile din store la montare: ce
     // așteaptă încă pauza trebuie să fi ajuns acolo înainte — inclusiv o
     // dată evidențiată în titlu.
     applyDate()
-    if (await a.flush()) expandIssue(at ? { at } : undefined)
+    if (await a.flush()) expandIssue()
   }
   const toggle = () => {
     void a.flush()
@@ -198,25 +205,29 @@ function EditBody({ issue }: { issue: Issue }) {
     ? assignees.find((x) => x.id === issue.assigneeId)?.name ?? assigneeShort[issue.assigneeId] ?? '?'
     : null
 
+  // Sprintul și tema se știu doar cât proiectul tichetului e cel deschis.
+  const wave = waves.find((w) => w.projectId === issue.projectId && w.number === issue.wave)
+  const theme = themes.find((t) => t.projectId === issue.projectId && t.key === issue.theme)
+
   return (
     <KeyboardSheet onClose={closeSheet} label={`Sarcina ${issue.id}`} className={`edit-sheet ${issue.done ? 'done' : ''}`}>
-      <div className="qs-form">
-        <div className="es-meta">
+      <div className="es-band" style={project?.accent ? ({ ['--pc' as string]: project.accent }) : undefined}>
+        <div className="es-meta" ref={metaRef}>
           <span>{displayIssueId(issue.id)}</span>
-          {/* Fixează sus (`pinnedAt`): pe rândul ID-ului, nu în rândul de
-              jetoane — acela e plin la 320px și e despre când/unde, iar
-              fixarea e despre locul în listă. Pleacă imediat, ca urgentul. */}
           <button
+            ref={moreRef}
             type="button"
-            className={`es-pin ${d.pinnedAt ? 'on' : ''}`}
-            aria-pressed={!!d.pinnedAt}
-            aria-label={d.pinnedAt ? 'Scoate de sus' : 'Fixează sus'}
-            title={d.pinnedAt ? 'Fixat sus în liste — atinge ca să scoți' : 'Fixează sus în liste'}
-            disabled={!canWrite}
+            className="es-more"
+            aria-label="Mai multe"
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
             onPointerDown={keepFocus}
-            onClick={() => void a.commit(pinPatch(d, new Date()))}
+            onClick={() => setMoreOpen(true)}
           >
-            <Icon name="pin" size={15} />
+            <Icon name="more" size={19} />
+          </button>
+          <button type="button" className="es-more es-close" aria-label="Închide" onClick={closeSheet}>
+            <Icon name="close" size={18} />
           </button>
         </div>
         <div className="es-head">
@@ -248,10 +259,20 @@ function EditBody({ issue }: { issue: Issue }) {
               if (e.key === 'Enter') { e.preventDefault(); applyDate(); descRef.current?.focus() }
             }}
           />
+          <button
+            type="button"
+            className={`es-bolt qs-urgent ${d.urgent ? 'on' : ''}`}
+            aria-pressed={d.urgent}
+            aria-label="Urgent"
+            disabled={!canWrite}
+            onPointerDown={keepFocus}
+            onClick={() => void a.commit({ urgent: !d.urgent })}
+          >
+            <Icon name="urgent" size={19} />
+          </button>
         </div>
-        {/* Sub titlu, nu jos: foaia asta se deschide ca să citești, deci ziua și
-            proiectul se văd odată cu titlul, chiar și peste o descriere lungă.
-            Jos, cât scrii, e locul barei de formatare („Senin", 2026-10-14). */}
+      </div>
+      <div className="qs-form">
         <div className="qs-bar" ref={barRef}>
           <button
             type="button"
@@ -282,83 +303,36 @@ function EditBody({ issue }: { issue: Issue }) {
               </>
             )}
           </button>
-          {/* Proiectul se schimbă prin MUTARE (număr nou, `move_issue`), nu
-              printr-un câmp: jetonul deschide foaia mică de proiecte. Fără
-              drept de scriere rămâne doar afișat. */}
-          {project && canMove && (
-            <button
-              type="button"
-              className="qs-sel qs-proj tinted"
-              title={`${project.name} — mută în alt proiect`}
-              aria-label={`Proiect: ${project.name}. Mută în alt proiect`}
-              aria-haspopup="dialog"
-              style={project.accent ? ({ ['--pc' as string]: project.accent }) : undefined}
-              onPointerDown={keepFocus}
-              onClick={() => setMoveOpen(true)}
-            >
-              <ProjectMark project={project} dot="t-dot" />
-              <span className="qs-sel-t">{project.name}</span>
-            </button>
-          )}
-          {project && !canMove && (
-            <span className="qs-sel qs-proj tinted" title={project.name} style={project.accent ? ({ ['--pc' as string]: project.accent }) : undefined}>
-              <ProjectMark project={project} dot="t-dot" />
-              <span className="qs-sel-t">{project.name}</span>
-            </span>
-          )}
           {/* Persoana se vede, nu se alege: pasarea se face din fir
               (`post_to_thread`, în formularul complet), unde un gest scrie și
               comentariul, și pasa. Un select aici ar fi pasat fără niciun
               cuvânt, pe lângă fir. */}
-          {assignee && issue.assigneeId && (
-            <button
-              type="button"
-              className="qs-ico qs-who-badge"
-              title={`Pasat: ${assignee} — pasarea se schimbă din fir (formularul complet)`}
-              aria-label={`Pasat lui ${assignee}; deschide formularul complet`}
-              onPointerDown={keepFocus}
-              onClick={() => void toFull()}
-            >
-              {assigneeShort[issue.assigneeId] ?? assignee.slice(0, 2).toUpperCase()}
+          <button
+            type="button"
+            className={`es-prop${assignee ? '' : ' off'}`}
+            aria-label={assignee ? `Pasat lui ${assignee}; deschide toate detaliile` : 'Nepasat; deschide toate detaliile'}
+            onPointerDown={keepFocus}
+            onClick={() => void toFull()}
+          >
+            {assignee && issue.assigneeId
+              ? <span className="fc-av">{assigneeShort[issue.assigneeId] ?? assignee.slice(0, 2).toUpperCase()}</span>
+              : <Icon name="people" size={16} />}
+            <span>{assignee ?? 'Nimeni'}</span>
+          </button>
+          {wave && (
+            <button type="button" className="es-prop" aria-label={`Sprint: ${waveLabel(wave)}; deschide toate detaliile`} onPointerDown={keepFocus} onClick={() => void toFull()}>
+              <Icon name="wave" size={16} /><span>{waveLabel(wave)}</span>
             </button>
           )}
-          {/* Comutatoarele la dreapta, ca în foaia rapidă. */}
-          <span className="qs-tools">
-            <button
-              type="button"
-              className={`qs-ico qs-urgent ${d.urgent ? 'on' : ''}`}
-              aria-pressed={d.urgent}
-              aria-label="Urgent"
-              disabled={!canWrite}
-              onPointerDown={keepFocus}
-              onClick={() => void a.commit({ urgent: !d.urgent })}
-            >
-              <Icon name="urgent" size={16} />
+          {theme && (
+            <button type="button" className="es-prop" aria-label={`Temă: ${theme.name}; deschide toate detaliile`} onPointerDown={keepFocus} onClick={() => void toFull()}>
+              <span className="fc-dot" style={{ background: theme.color }} /><span>{theme.name}</span>
             </button>
-            <AttachButton
-              onPick={files.add}
-              blocked={() => attachBlocked(issue.id)}
-              onBlocked={showToast}
-              disabled={!canWrite}
-            />
-            <button
-              type="button"
-              className="qs-ico qs-more"
-              aria-label="Formularul complet"
-              title="Formularul complet: temă, dependențe, sprint, fir"
-              onPointerDown={keepFocus}
-              onClick={() => void toFull()}
-            >
-              <Icon name="more" size={16} />
-            </button>
-          </span>
+          )}
+          <AttachButton onPick={files.add} blocked={() => attachBlocked(issue.id)} onBlocked={showToast} disabled={!canWrite} />
         </div>
         <p className={`qs-status ${status ? 'warn' : ''}`} role="status">{status}</p>
 
-        {/* Firul, sub jetoane: numai dacă are ceva, și nu cât scrii. */}
-        {!descFocus && !titleFocus && <SheetThreadRow issueId={issue.id} onOpen={() => void toFull('thread')} />}
-
-        <ThumbRow files={files} canDelete={canWrite} onError={showToast} issueId={issue.id} title={d.title} />
         {/* Înălțimea textului, cu plafon de 45% din ecran și „Arată tot"
             (`DescFold`); sub plafon umple în continuare foaia, ca o atingere
             sub text să înceapă scrisul. */}
@@ -378,8 +352,41 @@ function EditBody({ issue }: { issue: Issue }) {
           onBlur={() => { setDescFocus(false); void a.flush() }}
         />
 
-        {descFocus && canWrite && <FormatBar onFormat={(c) => descRef.current?.format(c)} />}
+        <ThumbRow files={files} canDelete={canWrite} onError={showToast} issueId={issue.id} title={d.title} />
+        <Thread
+          issueId={issue.id}
+          projectId={issue.projectId}
+          foot={foot}
+          keepDraft
+          onDirtyChange={ignore}
+          onHandoff={ignore}
+        />
       </div>
+      {descFocus && canWrite && <FormatBar onFormat={(c) => descRef.current?.format(c)} />}
+      {/* Răspunsul, fix jos; cât scrii în titlu sau descriere, locul e al textului. */}
+      <div className="sh-foot" ref={setFoot} hidden={descFocus || titleFocus} />
+      {moreOpen && (
+        <ChipPop anchor={moreRef.current} rowRef={metaRef} sheet role="menu" label="Tichetul" onClose={closeMore}>
+          <button type="button" role="menuitem" className="fc-mi qs-more" onClick={() => { closeMore(false); void toFull() }}>
+            <Icon name="popOut" size={17} /><span className="fc-mi-t">Toate detaliile (sprint, temă, legături)</span>
+          </button>
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            className={`fc-mi es-pin ${d.pinnedAt ? 'on' : ''}`}
+            aria-checked={!!d.pinnedAt}
+            disabled={!canWrite}
+            onClick={() => { closeMore(false); void a.commit(pinPatch(d, new Date())) }}
+          >
+            <Icon name="pin" size={17} /><span className="fc-mi-t">{d.pinnedAt ? 'Scoate de sus' : 'Fixează sus'}</span>
+          </button>
+          {canMove && (
+            <button type="button" role="menuitem" className="fc-mi es-move" onClick={() => { closeMore(false); setMoveOpen(true) }}>
+              <Icon name="forward" size={17} /><span className="fc-mi-t">Mută în alt proiect…</span>
+            </button>
+          )}
+        </ChipPop>
+      )}
       {whenOpen && canWrite && (
         <ChipPop
           anchor={dueAnchor.current}

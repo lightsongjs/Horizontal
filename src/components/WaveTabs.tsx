@@ -1,11 +1,11 @@
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useHorizontal } from '../store'
 import { useUI } from '../ui'
 import { useTheme } from '../theme'
-import { useCanWrite, useLongPress, shouldIgnoreKey, useNarrow } from '../hooks'
+import { useCanWrite, shouldIgnoreKey, useNarrow } from '../hooks'
 import {
-  deliveryWaves, fitPills, openCounts, pillText, showWaveBand, stepWave, totalCounts, waveLabel, waveTitle, SCRATCH,
+  deliveryWaves, openCounts, stepWave, totalCounts, waveLabel, waveTitle, SCRATCH,
 } from '../lib/waveBar'
 import type { Wave } from '../lib/types'
 import { ChipPop } from './ChipPop'
@@ -35,29 +35,21 @@ export interface ViewModes {
 }
 
 /**
- * Banda de valuri: [Notițe N] [pastilele valurilor] [+] [moduri ✕] … [⋯].
- *
- * Pastila arată ETICHETA valului și numărul de tichete DESCHISE; cifra romană
- * (numele) e în tooltip și în foaia „Valuri". Sub 900px banda derulează
- * orizontal (estompare la capătul spre care mai sunt valuri, valul activ adus
- * în cadru); peste, e UN rând fix: ce nu încape intră în „Încă N ▾"
- * (`fitPills`), iar valul activ rămâne mereu pe rând.
- *
- * Cu un singur val de livrare (sau niciunul) n-ai între ce comuta: banda nu
- * se randează, iar Notițele și „⋯" urcă în rândul de taburi (`TabsSlot`).
- * Regulile pure: `lib/waveBar.ts`.
+ * Sprintul activ, ca un singur buton în antet, lângă numele proiectului
+ * (28 dec. 2026, macheta `design/elegant`; înainte era o bandă de pastile pe
+ * rândul ei). Meniul ține Notițele, sprinturile cu câte sarcini deschise au și
+ * gestionarea lor. Tot de aici pleacă în antet „⋯”.
  */
 export function WaveTabs({ onWaveChange, modes }: { onWaveChange?: () => void; modes: ViewModes }) {
   const { waves, issues, activeWave, setActiveWave } = useHorizontal()
   const { openWaveManage, sheet, dockedIssueId } = useUI()
   const canWrite = useCanWrite()
   const narrow = useNarrow()
-  const slot = useContext(TabsSlot)
+  const slots = useContext(TabsSlot)
   const modalOpen = sheet.kind !== 'none' && !dockedIssueId
 
   const delivery = useMemo(() => deliveryWaves(waves), [waves])
   const scratch = waves.find((w) => w.number === SCRATCH) ?? null
-  const band = showWaveBand(waves)
   const open = useMemo(() => openCounts(issues), [issues])
   const total = useMemo(() => totalCounts(issues), [issues])
 
@@ -105,322 +97,57 @@ export function WaveTabs({ onWaveChange, modes }: { onWaveChange?: () => void; m
     return () => window.removeEventListener('keydown', onKey)
   }, [waves, activeWave, modalOpen, canWrite, openWaveManage, vim])
 
-  const chips = <ModeChips modes={modes} />
-  const more = <MoreMenu modes={modes} band={band} narrow={narrow} canWrite={canWrite} />
-
-  if (!band) {
-    // Cu un singur val, Notițele sunt un comutator: a doua atingere te întoarce
-    // pe val — n-are altă pastilă pe care să apeși.
-    const only = delivery[0]
-    const tools = (
-      <span className="wb-tools">
-        {scratch && (
-          <ScratchPill
-            wave={scratch}
-            count={open.get(SCRATCH) ?? 0}
-            total={total.get(SCRATCH) ?? 0}
-            on={activeWave === SCRATCH}
-            onClick={() => choose(activeWave === SCRATCH && only ? only.number : SCRATCH)}
-          />
-        )}
-        {chips}
-        {more}
-      </span>
-    )
-    return slot ? createPortal(tools, slot) : <div className="wave-band solo">{tools}</div>
-  }
-
+  const items = scratch ? [scratch, ...delivery] : delivery
   return (
-    <Band
-      scratch={scratch}
-      delivery={delivery}
-      activeWave={activeWave}
-      open={open}
-      total={total}
-      narrow={narrow}
-      canWrite={canWrite}
-      onChoose={choose}
-      onManage={openWaveManage}
-      chips={chips}
-      more={more}
-    />
+    <>
+      {slots.sprint && items.length > 0 && createPortal(
+        <>
+          <SprintMenu items={items} activeWave={activeWave} open={open} total={total} narrow={narrow} onChoose={choose} onManage={canWrite ? openWaveManage : undefined} />
+          <ModeChips modes={modes} />
+        </>, slots.sprint)}
+      {slots.tools && createPortal(<ProjectMenu modes={modes} />, slots.tools)}
+    </>
   )
 }
 
-function Band({
-  scratch, delivery, activeWave, open, total, narrow, canWrite, onChoose, onManage, chips, more,
-}: {
-  scratch: Wave | null
-  delivery: Wave[]
+function SprintMenu({ items, activeWave, open, total, narrow, onChoose, onManage }: {
+  items: Wave[]
   activeWave: number
   open: Map<number, number>
   total: Map<number, number>
   narrow: boolean
-  canWrite: boolean
   onChoose(n: number): void
-  onManage(focus?: number | 'new'): void
-  chips: ReactNode
-  more: ReactNode
-}) {
-  const bandRef = useRef<HTMLDivElement>(null)
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const measureRef = useRef<HTMLDivElement>(null)
-  const [fade, setFade] = useState({ l: false, r: false })
-  // Laptop: ce pastile încap pe rând (indici în `delivery`). `null` = încă
-  // nemăsurat — primul cadru le pune pe toate, dar efectul de layout de mai
-  // jos rulează înainte de desenare, deci nu se vede.
-  const [fit, setFit] = useState<Fit | null>(null)
-  const activeIdx = delivery.findIndex((w) => w.number === activeWave)
-
-  // Estomparea arată în ce parte mai sunt valuri — doar unde banda derulează.
-  const measure = () => {
-    const el = scrollRef.current
-    if (!el || !narrow) { setFade((f) => (f.l || f.r ? { l: false, r: false } : f)); return }
-    const l = el.scrollLeft > 2
-    const r = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
-    setFade((f) => (f.l === l && f.r === r ? f : { l, r }))
-  }
-
-  // Laptop: cât loc rămâne valurilor în rândul fix, din lățimile măsurate în
-  // stratul ascuns (fiecare pastilă exact cum s-ar randa: activul cu eticheta
-  // întreagă). Rândul are lățimea benzii, nu a conținutului (`flex: 1`,
-  // `overflow: hidden`), deci ce randăm după calcul nu-l schimbă — fără buclă.
-  const fitRef = useRef<() => void>(() => {})
-  fitRef.current = () => {
-    const row = scrollRef.current
-    const layer = measureRef.current
-    if (narrow || !row || !layer) return
-    const cs = getComputedStyle(row)
-    const gap = parseFloat(cs.columnGap) || 0
-    const inner = row.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)
-    // Notițele, separatorul, „+" și jetoanele de mod stau mereu pe rând. Și ele
-    // se măsoară în strat, nu pe rând: acolo, strâmtorate, cedează (CSS), iar o
-    // lățime cedată ar fi lăsat loc unei pastile în plus — care le-ar fi strâns
-    // și mai tare.
-    let fixed = 0
-    for (const el of Array.from(layer.querySelectorAll<HTMLElement>('.wb-measure-fixed > *'))) {
-      fixed += outerWidth(el) + gap
-    }
-    const widths = (Array.from(layer.querySelectorAll<HTMLElement>('[data-mwave]')))
-      .map((el) => outerWidth(el) + gap)
-    const over = layer.querySelector<HTMLElement>('.wb-over')
-    const overW = (over ? outerWidth(over) : 0) + gap
-    // + gap: ultimul element n-are spațiu după el; + 0.5: rotunjiri subpixel.
-    const next = fitPills(widths, inner + gap - fixed + 0.5, activeIdx, overW)
-    setFit((f) => (f && sameFit(f, next) ? f : next))
-  }
-
-  // La fiecare randare (valuri, etichete, cifre, jetoane de mod): câteva
-  // măsurători, iar starea se schimbă doar dacă s-a schimbat împărțirea.
-  useLayoutEffect(() => fitRef.current())
-
-  // Lățimea coloanei (panoul lateral, fereastra) și a pastilelor însele
-  // (mărimea textului, fontul care sosește târziu).
-  useEffect(() => {
-    if (narrow || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(() => fitRef.current())
-    if (scrollRef.current) ro.observe(scrollRef.current)
-    if (measureRef.current) ro.observe(measureRef.current)
-    return () => ro.disconnect()
-  }, [narrow])
-
-  // Valul activ adus în cadru, la deschidere și după fiecare schimbare. Prin
-  // `scrollLeft`, nu `scrollIntoView`: acela ar fi derulat și pagina pe
-  // verticală dacă banda nu era pe ecran.
-  useLayoutEffect(() => {
-    const el = scrollRef.current
-    if (!el) return
-    if (narrow) {
-      const on = el.querySelector<HTMLElement>('.wb-pill.on')
-      if (on) {
-        const pad = 28
-        const left = on.offsetLeft
-        const right = left + on.offsetWidth
-        if (left - pad < el.scrollLeft) el.scrollLeft = Math.max(0, left - pad)
-        else if (right + pad > el.scrollLeft + el.clientWidth) el.scrollLeft = right + pad - el.clientWidth
-      }
-    }
-    measure()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeWave, narrow, delivery.length])
-
-  useEffect(() => {
-    const onResize = () => measure()
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [narrow])
-
-  // Pastilele sunt un `tablist`: ←/→ mută între ele (și aleg valul).
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-    const tabs = Array.from(scrollRef.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])
-    const i = tabs.indexOf(document.activeElement as HTMLElement)
-    if (i === -1) return
-    e.preventDefault()
-    const j = e.key === 'ArrowLeft' ? Math.max(0, i - 1) : Math.min(tabs.length - 1, i + 1)
-    tabs[j].focus()
-    tabs[j].click()
-  }
-
-  const pill = (w: Wave) => (
-    <WavePill
-      key={w.number}
-      wave={w}
-      on={w.number === activeWave}
-      count={open.get(w.number) ?? 0}
-      total={total.get(w.number) ?? 0}
-      onClick={() => onChoose(w.number)}
-      onManage={canWrite ? () => onManage(w.number) : undefined}
-    />
-  )
-  const split = !narrow && fit && fit.shown.length + fit.overflow.length === delivery.length ? fit : null
-  const hidden = split ? split.overflow.map((i) => delivery[i]) : []
-
-  return (
-    <div className="wave-band" ref={bandRef}>
-      <div
-        ref={scrollRef}
-        className={`wb-pills${fade.l ? ' fade-l' : ''}${fade.r ? ' fade-r' : ''}`}
-        role="tablist"
-        aria-label="Sprinturi"
-        onScroll={measure}
-        onKeyDown={onKeyDown}
-      >
-        {scratch && (
-          <>
-            <ScratchPill
-              wave={scratch}
-              count={open.get(SCRATCH) ?? 0}
-              total={total.get(SCRATCH) ?? 0}
-              on={activeWave === SCRATCH}
-              onClick={() => onChoose(SCRATCH)}
-            />
-            <span className="wb-sep" aria-hidden="true" />
-          </>
-        )}
-        {split ? split.shown.map((i) => pill(delivery[i])) : delivery.map(pill)}
-        {hidden.length > 0 && (
-          <OverflowPill
-            waves={hidden}
-            activeWave={activeWave}
-            open={open}
-            total={total}
-            frameRef={bandRef}
-            onChoose={(n) => {
-              onChoose(n)
-              // Valul ales urcă pe rând; focusul îl urmează acolo.
-              requestAnimationFrame(() =>
-                scrollRef.current?.querySelector<HTMLElement>(`[data-wave="${n}"]`)?.focus())
-            }}
-          />
-        )}
-        {canWrite && (
-          <button
-            type="button"
-            className="wb-pill wb-add"
-            aria-label="Sprint nou"
-            title="Sprinturi: adaugă, redenumește, mută (V)"
-            onClick={() => onManage('new')}
-          >
-            <Icon name="add" size={16} />
-          </button>
-        )}
-        {chips}
-      </div>
-      {more}
-      {!narrow && (
-        // Stratul de măsură: fiecare pastilă de val cum s-ar randa, plus „Încă N"
-        // cu cel mai mare N. Invizibil, fără lățime (nu lățește pagina).
-        <div className="wb-measure" aria-hidden="true">
-          <div ref={measureRef} className="wb-measure-row">
-            <span className="wb-measure-fixed">
-              {scratch && (
-                <>
-                  <ScratchPill wave={scratch} count={open.get(SCRATCH) ?? 0} total={0} on={activeWave === SCRATCH} onClick={() => {}} />
-                  <span className="wb-sep" />
-                </>
-              )}
-              {canWrite && <button type="button" tabIndex={-1} className="wb-pill wb-add"><Icon name="add" size={16} /></button>}
-              {chips}
-            </span>
-            {delivery.map((w) => (
-              <button type="button" tabIndex={-1} key={w.number} data-mwave={w.number} className={`wb-pill${w.number === activeWave ? ' on' : ''}`}>
-                <span className="lb">{pillText(w, w.number === activeWave)}</span>
-                <span className="n">{open.get(w.number) ?? 0}</span>
-              </button>
-            ))}
-            <button type="button" tabIndex={-1} className="wb-pill wb-over">
-              <span className="lb">{overText(delivery.length)}</span>
-              <Icon name="dropdown" size={14} />
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
-
-type Fit = { shown: number[]; overflow: number[] }
-
-/** Lățimea cu tot cu margini (separatorul are `margin: 0 2px`). */
-function outerWidth(el: HTMLElement): number {
-  const cs = getComputedStyle(el)
-  return el.getBoundingClientRect().width + (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0)
-}
-
-function sameFit(a: Fit, b: Fit): boolean {
-  return a.shown.join() === b.shown.join() && a.overflow.join() === b.overflow.join()
-}
-
-const overText = (n: number) => `Încă ${n}`
-
-/**
- * „Încă N ▾": valurile care nu încap pe rândul de laptop. Un buton (nu un
- * tab) cu meniu: ←/→ sau ↑/↓ mută, Enter alege, Esc întoarce focusul aici.
- */
-function OverflowPill({ waves, activeWave, open, total, frameRef, onChoose }: {
-  waves: Wave[]
-  activeWave: number
-  open: Map<number, number>
-  total: Map<number, number>
-  frameRef: RefObject<HTMLElement | null>
-  onChoose(n: number): void
+  onManage?(focus?: number | 'new'): void
 }) {
   const [shown, setShown] = useState(false)
   const wrapRef = useRef<HTMLSpanElement>(null)
   const btnRef = useRef<HTMLButtonElement>(null)
+  const active = items.find((w) => w.number === activeWave)
+  const name = (w: Wave) => (w.number === SCRATCH ? w.label.trim() || 'Notițe' : waveLabel(w))
   const close = (returnFocus: boolean) => {
     setShown(false)
     if (returnFocus) btnRef.current?.focus()
   }
   return (
-    <span className="wb-over-wrap" ref={wrapRef}>
+    <span className="sprint" ref={wrapRef}>
       <button
         ref={btnRef}
         type="button"
-        className={`wb-pill wb-over${shown ? ' open' : ''}`}
+        className={`sprint-btn${shown ? ' open' : ''}${active?.archivedAt ? ' archived' : ''}`}
+        data-wave={activeWave}
         aria-haspopup="menu"
         aria-expanded={shown}
-        title={waves.map((w) => waveLabel(w)).join(' · ')}
+        aria-label={`Sprint: ${active ? name(active) : 'alege'}`}
+        title={active ? waveTitle(active, open.get(active.number) ?? 0, total.get(active.number) ?? 0) : undefined}
         onClick={() => setShown((o) => !o)}
       >
-        <span className="lb">{overText(waves.length)}</span>
+        {active?.archivedAt && <Icon name="archive" size={13} label="arhivat" />}
+        <span className="sprint-t">{active ? name(active) : 'Sprint'}</span>
         <Icon name="dropdown" size={14} />
       </button>
       {shown && (
-        <ChipPop
-          anchor={btnRef.current}
-          rowRef={wrapRef}
-          frameRef={frameRef}
-          sheet={false}
-          role="menu"
-          label="Alte sprinturi"
-          arrows="both"
-          className="wb-over-menu"
-          onClose={close}
-        >
-          {waves.map((w) => {
+        <ChipPop anchor={btnRef.current} rowRef={wrapRef} sheet={narrow} role="menu" label="Sprinturi" arrows="both" className="sprint-menu" onClose={close}>
+          {items.map((w) => {
             const on = w.number === activeWave
             return (
               <button
@@ -428,70 +155,33 @@ function OverflowPill({ waves, activeWave, open, total, frameRef, onChoose }: {
                 type="button"
                 role="menuitemradio"
                 aria-checked={on}
+                data-wave={w.number}
                 className={`fc-mi${on ? ' on' : ''}`}
                 title={waveTitle(w, open.get(w.number) ?? 0, total.get(w.number) ?? 0)}
                 onClick={() => { close(false); onChoose(w.number) }}
               >
-                <span className="fc-mi-t">{waveLabel(w)}</span>
+                <Icon name={w.number === SCRATCH ? 'scratch' : w.archivedAt ? 'archive' : 'wave'} size={15} />
+                <span className="fc-mi-t">{name(w)}</span>
                 <span className="fc-mi-r">{open.get(w.number) ?? 0}</span>
                 <span className="wb-over-ck">{on && <Icon name="check" size={14} />}</span>
               </button>
             )
           })}
+          {onManage && (
+            <>
+              <div className="wb-hr" role="separator" />
+              <button type="button" role="menuitem" className="fc-mi" onClick={() => { close(false); onManage('new') }}>
+                <Icon name="add" size={15} /><span className="fc-mi-t">Sprint nou…</span>
+              </button>
+              <button type="button" role="menuitem" className="fc-mi sprint-manage" onClick={() => { close(false); onManage(activeWave) }}>
+                <Icon name="settings" size={15} /><span className="fc-mi-t">Gestionează sprinturile…</span>
+                {!narrow && <kbd className="wb-kbd">V</kbd>}
+              </button>
+            </>
+          )}
         </ChipPop>
       )}
     </span>
-  )
-}
-
-function ScratchPill({ wave, count, total, on, onClick }: {
-  wave: Wave; count: number; total: number; on: boolean; onClick(): void
-}) {
-  const name = wave.label.trim() || 'Notițe'
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={on}
-      className={`wb-pill wb-scratch${on ? ' on' : ''}`}
-      title={`${name} · ${count} deschise${total !== count ? ` din ${total}` : ''}`}
-      aria-label={`${name}, ${count} deschise`}
-      onClick={onClick}
-    >
-      <Icon name="scratch" size={16} />
-      <span className="lb">{name}</span>
-      <span className="n">{count}</span>
-    </button>
-  )
-}
-
-/**
- * O pastilă de val. Apăsarea lungă (telefon) și dublu-click-ul (desktop)
- * deschid foaia „Valuri" cu eticheta lui sub cursor; un click doar alege.
- */
-function WavePill({ wave, on, count, total, onClick, onManage }: {
-  wave: Wave; on: boolean; count: number; total: number; onClick(): void; onManage?: () => void
-}) {
-  const manageRef = useRef(onManage)
-  manageRef.current = onManage
-  const long = useLongPress(() => manageRef.current?.())
-  const press = onManage ? long : {}
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={on}
-      className={`wb-pill${on ? ' on' : ''}${wave.archivedAt ? ' archived' : ''}`}
-      title={`${waveTitle(wave, count, total)}${wave.archivedAt ? ' · arhivat' : ''}`}
-      data-wave={wave.number}
-      onClick={onClick}
-      onDoubleClick={onManage}
-      {...press}
-    >
-      {wave.archivedAt && <Icon name="archive" size={12} label="arhivat" />}
-      <span className="lb">{pillText(wave, on)}</span>
-      <span className="n">{count}</span>
-    </button>
   )
 }
 
@@ -516,18 +206,21 @@ function ModeChip({ label, onClear }: { label: string; onClear(): void }) {
   )
 }
 
-/** „⋯ Vizualizare": popover pe desktop, foaie de jos pe telefon (`ChipPop`). */
-function MoreMenu({ modes, band, narrow, canWrite }: {
-  modes: ViewModes; band: boolean; narrow: boolean; canWrite: boolean
-}) {
-  const { openWaveManage } = useUI()
+/**
+ * „⋯” din antetul proiectului: modurile vederii (unde vederea are) și setările
+ * proiectului. Popover pe desktop, foaie de jos pe telefon (`ChipPop`).
+ */
+export function ProjectMenu({ modes }: { modes?: ViewModes }) {
+  const canWrite = useCanWrite()
+  const narrow = useNarrow()
+  const { openProjectSettings } = useUI()
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLSpanElement>(null)
   const btnRef = useRef<HTMLButtonElement>(null)
-  const who = modes.who
+  const who = modes?.who
   // „Ascunde bifatele” nu intră: se ține minte și stă pornit de obicei, deci un
   // punct permanent n-ar mai semnala nimic. Urma lui e la coada listei (`HiddenDone`).
-  const changed = modes.tree || modes.selectMode || Boolean(who && who.value !== null)
+  const changed = !!modes && (modes.tree || modes.selectMode || Boolean(who && who.value !== null))
 
   const close = (returnFocus: boolean) => {
     setOpen(false)
@@ -540,10 +233,10 @@ function MoreMenu({ modes, band, narrow, canWrite }: {
         ref={btnRef}
         type="button"
         className={`wb-more${open ? ' on' : ''}`}
-        aria-label="Vizualizare"
+        aria-label="Mai multe"
         aria-haspopup="menu"
         aria-expanded={open}
-        title="Vizualizare"
+        title="Vizualizare și setări"
         onClick={() => setOpen((o) => !o)}
       >
         <Icon name="more" size={18} />
@@ -560,6 +253,7 @@ function MoreMenu({ modes, band, narrow, canWrite }: {
           className="wb-menu"
           onClose={close}
         >
+          {modes && (<>
           <div className="fc-h">Vizualizare</div>
           <button type="button" role="menuitemcheckbox" aria-checked={modes.tree} className={`fc-mi${modes.tree ? ' on' : ''}`} onClick={modes.onToggleTree}>
             <Icon name="graph" size={16} /><span className="fc-mi-t">Arbore de dependențe</span>
@@ -589,6 +283,7 @@ function MoreMenu({ modes, band, narrow, canWrite }: {
               {!narrow && <kbd className="wb-kbd">S</kbd>}
             </button>
           )}
+          </>)}
           {who && (
             <>
               <div className="wb-hr" role="separator" />
@@ -610,15 +305,9 @@ function MoreMenu({ modes, band, narrow, canWrite }: {
           )}
           {canWrite && (
             <>
-              <div className="wb-hr" role="separator" />
-              {!band && (
-                <button type="button" role="menuitem" className="fc-mi" onClick={() => { close(false); openWaveManage('new') }}>
-                  <Icon name="add" size={16} /><span className="fc-mi-t">Sprint nou…</span>
-                </button>
-              )}
-              <button type="button" role="menuitem" className="fc-mi" onClick={() => { close(false); openWaveManage() }}>
-                <Icon name="settings" size={16} /><span className="fc-mi-t">Gestionează sprinturile…</span>
-                {!narrow && <kbd className="wb-kbd">V</kbd>}
+              {modes && <div className="wb-hr" role="separator" />}
+              <button type="button" role="menuitem" className="fc-mi" onClick={() => { close(false); openProjectSettings() }}>
+                <Icon name="settingsProject" size={16} /><span className="fc-mi-t">Setările proiectului…</span>
               </button>
             </>
           )}

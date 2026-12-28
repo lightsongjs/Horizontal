@@ -1,20 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
-  fitPills, moveWave, nextWaveName, openCounts, pillText, showWaveBand, stepWave,
-  totalCounts, truncateLabel, waveLabel, waveName, waveTitle, visibleWaves, landingWave,
+  moveWave, nextWaveName, openCounts, stepWave,
+  totalCounts, waveLabel, waveName, waveTitle, visibleWaves, landingWave,
 } from './waveBar'
 
 const w = (number: number, name: string, label = '', position = number) => ({ number, name, label, position })
-
-describe('showWaveBand', () => {
-  it('needs at least two delivery waves', () => {
-    expect(showWaveBand([])).toBe(false)
-    expect(showWaveBand([w(0, 'Notițe')])).toBe(false)
-    expect(showWaveBand([w(0, 'Notițe'), w(1, 'I')])).toBe(false)
-    expect(showWaveBand([w(0, 'Notițe'), w(1, 'I'), w(2, 'II')])).toBe(true)
-    expect(showWaveBand([w(1, 'I'), w(2, 'II')])).toBe(true)
-  })
-})
 
 describe('labels', () => {
   it('uses the label, falling back to the numeral', () => {
@@ -26,20 +16,6 @@ describe('labels', () => {
     // Un nume care nu e cifră (Backlog, o dată) se arată ca atare.
     expect(waveLabel(w(1, 'Backlog', ''))).toBe('Backlog')
     expect(waveLabel(w(2, '19/11/26', ''))).toBe('19/11/26')
-  })
-
-  it('truncates long labels on inactive pills only', () => {
-    expect(truncateLabel('Extindere clase 7,8,12')).toBe('Extindere clase 7…')
-    expect(Array.from(truncateLabel('Extindere clase 7,8,12')).length).toBeLessThanOrEqual(18)
-    expect(truncateLabel('Discutie cu Mihai')).toBe('Discutie cu Mihai')
-    expect(truncateLabel('matecusens.ro')).toBe('matecusens.ro')
-    expect(truncateLabel('exact18charsxxxxxx')).toBe('exact18charsxxxxxx')
-    expect(pillText(w(2, 'II', 'Extindere clase 7,8,12'), true)).toBe('Extindere clase 7,8,12')
-    expect(pillText(w(2, 'II', 'Extindere clase 7,8,12'), false)).toBe('Extindere clase 7…')
-  })
-
-  it('does not split a surrogate pair', () => {
-    expect(truncateLabel('🚀'.repeat(20))).toBe('🚀'.repeat(17) + '…')
   })
 
   it('waveName: numele afișat spune „Sprint”, nu „Val”', () => {
@@ -124,32 +100,6 @@ describe('moveWave', () => {
     expect(moveWave(dup, 3, 0)).toEqual([
       { number: 1, position: 2 }, { number: 2, position: 3 },
     ])
-  })
-})
-
-describe('fitPills', () => {
-  it('shows everything when it all fits', () => {
-    expect(fitPills([50, 60, 70], 180, 1, 40)).toEqual({ shown: [0, 1, 2], overflow: [] })
-  })
-
-  it('leaves room for the overflow pill once something spills', () => {
-    // 50+60 = 110 încap în 150-40; al treilea nu.
-    expect(fitPills([50, 60, 70, 30], 150, 0, 40)).toEqual({ shown: [0, 1], overflow: [2, 3] })
-  })
-
-  it('swaps an active wave past the cutoff in for the last visible pill', () => {
-    expect(fitPills([50, 60, 70, 30], 150, 3, 40)).toEqual({ shown: [0, 3], overflow: [1, 2] })
-    // Un activ lat scoate mai multe pastile, nu doar ultima.
-    expect(fitPills([30, 30, 30, 100], 150, 3, 40)).toEqual({ shown: [3], overflow: [0, 1, 2] })
-  })
-
-  it('keeps only the active wave with no room at all', () => {
-    expect(fitPills([50, 60], 0, 1, 40)).toEqual({ shown: [1], overflow: [0] })
-    expect(fitPills([50, 60], 0, -1, 40)).toEqual({ shown: [], overflow: [0, 1] })
-  })
-
-  it('keeps an active first pill without swapping', () => {
-    expect(fitPills([50, 60, 70], 120, 0, 40)).toEqual({ shown: [0], overflow: [1, 2] })
   })
 })
 

@@ -45,3 +45,11 @@ publică aplicația și serverul; **`cron/` se publică separat**:
 - Previzualizările Pages folosesc ACEEAȘI bază ca producția.
 - Verificarea parolei cere ~25 ms de calcul, peste cei 10 ms ai planului gratuit;
   măsurat 28 dec. 2026, Cloudflare o tolerează. Dacă apar erori 1102 la logare, de aici vin.
+
+## Sesiune refuzată de server
+
+Un token bun după ceas, dar a cărui sesiune nu mai există (parolă schimbată,
+bază refăcută) dădea „JWT expired or invalid” pe tot ecranul până la o oră.
+`fetchRenewing` (`src/lib/supabase.ts`) încearcă o singură reînnoire la 401;
+dacă serverul spune `refresh_token_not_found`, închide sesiunea local și apare
+logarea. supabase-js nu face asta singur; o pană de rețea nu deloghează.

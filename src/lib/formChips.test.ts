@@ -1,48 +1,41 @@
 import { describe, expect, it } from 'vitest'
-import { addMenuItems, datePresets, recurChipLabel, visibleChips, type ChipInput } from './formChips'
+import { datePresets, recurChipLabel, visibleChips, type ChipInput } from './formChips'
 
 const empty: ChipInput = {
   hasDue: false, hasTime: false, reminder: 'none', rrule: null,
-  waveCount: 1, hasTheme: false, hasAssignee: false, urgent: false,
+  waveCount: 1,
 }
 
 describe('visibleChips', () => {
-  it('un tichet gol din Inbox arată doar jetonul-fantomă de dată', () => {
-    expect(visibleChips(empty)).toEqual(['due'])
+  it('un tichet gol arată data, omul și tema, stinse', () => {
+    expect(visibleChips(empty)).toEqual(['due', 'assignee', 'theme'])
   })
 
   it('valul apare doar când există ce alege', () => {
-    expect(visibleChips({ ...empty, waveCount: 2 })).toEqual(['due', 'wave'])
+    expect(visibleChips({ ...empty, waveCount: 2 })).toEqual(['due', 'assignee', 'wave', 'theme'])
   })
 
   it('mementoul apare numai peste o scadență CU oră și cu memento pus', () => {
-    expect(visibleChips({ ...empty, hasDue: true, hasTime: false, reminder: 'due' })).toEqual(['due'])
-    expect(visibleChips({ ...empty, hasDue: true, hasTime: true, reminder: 'none' })).toEqual(['due'])
-    expect(visibleChips({ ...empty, hasDue: true, hasTime: true, reminder: 'm30' })).toEqual(['due', 'reminder'])
+    expect(visibleChips({ ...empty, hasDue: true, hasTime: false, reminder: 'due' })).toEqual(['due', 'assignee', 'theme'])
+    expect(visibleChips({ ...empty, hasDue: true, hasTime: true, reminder: 'none' })).toEqual(['due', 'assignee', 'theme'])
+    expect(visibleChips({ ...empty, hasDue: true, hasTime: true, reminder: 'm30' })).toEqual(['due', 'reminder', 'assignee', 'theme'])
   })
 
   it('o serie de mementouri ține locul jetonului de memento', () => {
-    expect(visibleChips({ ...empty, hasDue: true, hasTime: true, reminder: 'none', pingEvery: 15 })).toEqual(['due', 'ping'])
-    expect(visibleChips({ ...empty, hasDue: true, hasTime: true, reminder: 'due', pingEvery: 15, rrule: 'FREQ=DAILY' })).toEqual(['due', 'ping', 'recur'])
+    expect(visibleChips({ ...empty, hasDue: true, hasTime: true, reminder: 'none', pingEvery: 15 })).toEqual(['due', 'ping', 'assignee', 'theme'])
+    expect(visibleChips({ ...empty, hasDue: true, hasTime: true, reminder: 'due', pingEvery: 15, rrule: 'FREQ=DAILY' })).toEqual(['due', 'ping', 'recur', 'assignee', 'theme'])
   })
 
   it('recurența fără dată nu se arată (nu se salvează nici ea)', () => {
-    expect(visibleChips({ ...empty, rrule: 'FREQ=DAILY' })).toEqual(['due'])
-    expect(visibleChips({ ...empty, hasDue: true, rrule: 'FREQ=DAILY' })).toEqual(['due', 'recur'])
+    expect(visibleChips({ ...empty, rrule: 'FREQ=DAILY' })).toEqual(['due', 'assignee', 'theme'])
+    expect(visibleChips({ ...empty, hasDue: true, rrule: 'FREQ=DAILY' })).toEqual(['due', 'recur', 'assignee', 'theme'])
   })
 
   it('tot setat, în ordinea din rând', () => {
     expect(visibleChips({
       hasDue: true, hasTime: true, reminder: 'due', rrule: 'FREQ=WEEKLY',
-      waveCount: 3, hasTheme: true, hasAssignee: true, urgent: true,
-    })).toEqual(['due', 'reminder', 'recur', 'wave', 'theme', 'assignee', 'urgent'])
-  })
-})
-
-describe('addMenuItems', () => {
-  it('oferă doar ce lipsește; urgentul e mereu un comutator', () => {
-    expect(addMenuItems({ hasTheme: false, hasAssignee: false })).toEqual(['theme', 'assignee', 'urgent'])
-    expect(addMenuItems({ hasTheme: true, hasAssignee: true })).toEqual(['urgent'])
+      waveCount: 3,
+    })).toEqual(['due', 'reminder', 'recur', 'assignee', 'wave', 'theme'])
   })
 })
 

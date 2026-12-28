@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { OrdineView } from './OrdineView'
 import { TabsSlot } from './tabsSlot'
 import { ListView } from './ListView'
+import { ProjectMenu } from './WaveTabs'
 import { MapView } from './MapView'
 import { ThemesView } from './ThemesView'
 
@@ -22,25 +24,32 @@ const TABS: { key: Tab; label: string }[] = [
  * drum.
  */
 export function ProjectDetail({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
-  // Capătul rândului de taburi: aici urcă Notițele și „⋯" când proiectul are
-  // un singur val (vezi `WaveTabs`). Element în stare, nu ref: portalul are
-  // nevoie de o randare după ce elementul există.
-  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  // Vederile stau în antet, pe același rând cu numele (macheta `design/elegant`).
+  // Elementul e al lui `Header`, montat în același commit, deci există aici.
+  const [nav, setNav] = useState<HTMLElement | null>(null)
+  const [tools, setTools] = useState<HTMLElement | null>(null)
+  const [sprint, setSprint] = useState<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    setNav(document.getElementById('hd-nav'))
+    setTools(document.getElementById('hd-tools'))
+  }, [])
   return (
     <div className="view">
-      <div className="tabs">
-        {TABS.map((t) => (
-          <button key={t.key} className={`tab ${tab === t.key ? 'on' : ''}`} onClick={() => setTab(t.key)}>
-            {t.label}
-          </button>
-        ))}
-        <span className="tabs-tools" ref={setSlot} />
-      </div>
-      <TabsSlot.Provider value={slot}>
+      {nav && createPortal(
+        <div className="tabs">
+          <span className="tabs-sprint" ref={setSprint} />
+          {TABS.map((t) => (
+            <button key={t.key} className={`tab ${tab === t.key ? 'on' : ''}`} onClick={() => setTab(t.key)}>
+              {t.label}
+            </button>
+          ))}
+        </div>, nav)}
+      <TabsSlot.Provider value={{ sprint, tools }}>
         {tab === 'ordine' && <OrdineView />}
         {tab === 'list' && <ListView />}
         {tab === 'graf' && <MapView />}
         {tab === 'teme' && <ThemesView />}
+        {(tab === 'graf' || tab === 'teme') && tools && createPortal(<ProjectMenu />, tools)}
       </TabsSlot.Provider>
     </div>
   )

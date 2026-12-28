@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { repository } from '../data'
 import {
   deleteAttachment,
@@ -24,7 +25,7 @@ import { humanSize, iconFor } from './Attachments'
 import { Lightbox } from './Lightbox'
 import { Icon } from './Icon'
 import type { IssueEvent } from '../lib/types'
-import { assigneeLabel, authorDisplay, firstUnreadId, needsSeen } from '../lib/thread'
+import { assigneeLabel, authorDisplay, firstUnreadId, needsSeen, shortAgo, turnOf } from '../lib/thread'
 import { invalidateThreadSummary, loadThreadSummary } from '../data/threadSummary'
 import { composerOpen } from '../lib/composer'
 
@@ -43,6 +44,15 @@ function eventTime(iso: string, now: Date): string {
   return dayOffset(iso, now) === 0 ? toTimeInput(iso) : `${toShortDate(iso)} ${toTimeInput(iso)}`
 }
 
+/** Răspunsuri începute în foaia de telefon, pe tichet (cât trăiește pagina). */
+const drafts = new Map<string, string>()
+
+/** Ziua, ca separator între mesaje: „azi”, „ieri”, altfel data. */
+function eventDay(iso: string, now: Date): string {
+  const off = dayOffset(iso, now)
+  return off === 0 ? 'azi' : off === -1 ? 'ieri' : toShortDate(iso)
+}
+
 /**
  * Firul unui tichet: comentarii și pase, cronologic, plus caseta de scris.
  *
@@ -55,7 +65,7 @@ function eventTime(iso: string, now: Date): string {
  *  - NU salvează tichetul. „Trimite" scrie în fir; săgeata din antet salvează
  *    tichetul. Două butoane, două înțelesuri.
  */
-export function Thread({ issueId, projectId, onDirtyChange, onHandoff, reveal }: {
+export function Thread({ issueId, projectId, onDirtyChange, onHandoff, reveal, foot, keepDraft }: {
   issueId: string
   projectId: string
   /**
@@ -64,6 +74,10 @@ export function Thread({ issueId, projectId, onDirtyChange, onHandoff, reveal }:
    * casetă — deschizi ca să citești, tastatura ar acoperi comentariul.
    */
   reveal?: boolean
+  /** Unde stă caseta de scris: subsolul fix al tichetului. */
+  foot: HTMLElement | null
+  /** Foaia de telefon se închide fără întrebare: ciorna rămâne pentru data viitoare. */
+  keepDraft?: boolean
   onDirtyChange(dirty: boolean): void
   /**
    * Cine ține tichetul ACUM, după o pasă reușită din fir. `IssueForm` ține
@@ -79,6 +93,7 @@ export function Thread({ issueId, projectId, onDirtyChange, onHandoff, reveal }:
   const { assignees, projectMembers, ensureAssigneeForMember, byId, upsertIssue, refreshInbox, projects, markInboxSeen } = useHorizontal()
   const { pushSheet, showToast } = useUI()
   const prefixes = projects.map((p) => p.prefix)
+  const project = projects.find((p) => p.id === projectId)
   const openRef = (id: string) => (byId[id] ? pushSheet({ kind: 'issue', issueId: id }) : showToast(`${id} nu e încărcat — deschide-i proiectul.`))
   const { session } = useAuth()
   const canWrite = useCanWrite()
@@ -103,7 +118,11 @@ export function Thread({ issueId, projectId, onDirtyChange, onHandoff, reveal }:
   const [broken, setBroken] = useState<Set<string>>(new Set())
   const [lightbox, setLightbox] = useState<{ images: Attachment[]; id: string } | null>(null)
 
-  const [body, setBody] = useState('')
+  const [body, setBody] = useState(() => drafts.get(issueId) ?? '')
+  useEffect(() => {
+    if (!body) drafts.delete(issueId)
+    else if (keepDraft) drafts.set(issueId, body)
+  }, [body, issueId, keepDraft])
   const [to, setTo] = useState<string | null | undefined>(undefined)
   const [toOpen, setToOpen] = useState(false)
   const [linkingTo, setLinkingTo] = useState(false)
@@ -280,6 +299,27 @@ export function Thread({ issueId, projectId, onDirtyChange, onHandoff, reveal }:
   const canSubmit = canWrite && !sending && busy === 0 && (body.trim() !== '' || pending.length > 0 || to !== undefined)
 
   const composeOpen = composerOpen({ focused: composeFocus, body, pending: pending.length, busy, to })
+  // „Ana așteaptă răspunsul tău”: închisă de om, tace până la următorul mesaj.
+  const issue = byId[issueId]
+  const [skipped, setSkipped] = useState(() => { try { return localStorage.getItem(`hz-turn-skip:${issueId}`) } catch { return null } })
+  const turn = useMemo(() => {
+    const t = issue && !loading ? turnOf(events, issue, assignees, myUserId) : null
+    return t && t.eventId === skipped ? null : t
+  }, [issue, loading, events, assignees, myUserId, skipped])
+  const skipTurn = () => {
+    if (!turn) return
+    setSkipped(turn.eventId)
+    try { localStorage.setItem(`hz-turn-skip:${issueId}`, turn.eventId) } catch { /* doar sesiunea */ }
+  }
+  const toLast = () => rootRef.current?.querySelector('.thread-events > :last-child')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  // Formularul mare: conversația are coloana ei, deschisă la ultimul mesaj.
+  useEffect(() => {
+    const conv = loading ? null : rootRef.current?.closest<HTMLElement>('.conv')
+    if (!conv || conv.scrollHeight <= conv.clientHeight || getComputedStyle(conv).overflowY !== 'auto') return
+    const fresh = conv.querySelector('.thread-new')
+    if (fresh) fresh.scrollIntoView({ block: 'start' })
+    else conv.scrollTop = conv.scrollHeight
+  }, [loading])
   // Avatarul tău din rândul în repaus: aceleași inițiale ca pe comentariile tale.
   const myInitials = authorDisplay(myUserId, assignees, myUserId).initials ?? 'EU'
 
@@ -409,33 +449,34 @@ export function Thread({ issueId, projectId, onDirtyChange, onHandoff, reveal }:
   return (
     // `tabIndex={-1}`: rândul de fir de sus (`SheetThreadRow` din panou) mută
     // focusul aici, nu în casetă — derulezi ca să citești.
-    <div className="thread" ref={rootRef} tabIndex={-1}>
-      <span className="if-field-label" style={{ display: 'block' }}>
-        Fir{!loading && events.length > 0 && <span className="thread-count">{events.length}</span>}
-      </span>
-
+    <div className="thread" ref={rootRef} tabIndex={-1} style={project?.accent ? ({ ['--pc' as string]: project.accent }) : undefined}>
       {loading && <p className="thread-loading">Se încarcă…</p>}
       {loadError && <div className="banner">{loadError}</div>}
 
       {!loading && !loadError && (
         <div className="thread-events">
-          {events.length === 0 && <p className="thread-empty">Niciun comentariu încă.</p>}
+          {events.length === 0 && <p className="thread-empty">Niciun mesaj încă.</p>}
           {(() => {
             const now = new Date()
             const unreadIdx = unreadFrom ? events.findIndex((x) => x.id === unreadFrom) : -1
             return events.map((e, i) => {
+            const day = eventDay(e.createdAt, now)
+            const dayRow = i === 0 || eventDay(events[i - 1].createdAt, now) !== day
+              ? <div className="thread-day">{day}</div>
+              : null
             const sep = i === unreadIdx
-              ? <div className="thread-new" role="separator" aria-label="Necitite de aici">nou</div>
+              ? <div className="thread-new" role="separator" aria-label="Necitite de aici">mesaj nou</div>
               : null
             // Necitit = după separator și al altcuiva: fondul pe accent-soft.
             const fresh = unreadIdx >= 0 && i >= unreadIdx && e.authorId !== null && e.authorId !== myUserId
             if (e.kind === 'handoff') {
               return (
                 <Fragment key={e.id}>
+                  {dayRow}
                   {sep}
                   <div className="thread-handoff">
                     {assigneeLabel(e.handoffFrom, assignees)} → {assigneeLabel(e.handoffTo, assignees)}
-                    <span className="thread-handoff-time">{eventTime(e.createdAt, now)}</span>
+                    <span className="thread-handoff-time">{toTimeInput(e.createdAt)}</span>
                   </div>
                 </Fragment>
               )
@@ -444,6 +485,7 @@ export function Thread({ issueId, projectId, onDirtyChange, onHandoff, reveal }:
             const group = attachmentsByEvent.get(e.id) ?? []
             return (
               <Fragment key={e.id}>
+              {dayRow}
               {sep}
               <div className={`thread-comment${author.mine ? ' mine' : ''}${fresh ? ' fresh' : ''}`}>
                 <span className={`thread-avatar${author.initials === null ? ' empty' : ''}`}>
@@ -454,7 +496,7 @@ export function Thread({ issueId, projectId, onDirtyChange, onHandoff, reveal }:
                     <div className="thread-comment-head">
                       <span className="thread-comment-name">{author.name}</span>
                       <span className="thread-comment-time">
-                        {eventTime(e.createdAt, now)}
+                        {toTimeInput(e.createdAt)}
                         {e.editedAt && <span className="thread-comment-edited" title={`Editat ${eventTime(e.editedAt, now)}`}> · editat</span>}
                       </span>
                       {author.mine && canWrite && edit?.id !== e.id && (
@@ -562,6 +604,19 @@ export function Thread({ issueId, projectId, onDirtyChange, onHandoff, reveal }:
         </div>
       )}
 
+      {foot && createPortal(<>
+      {turn && (
+        // Focusul rămâne în casetă la apăsare: altfel ea se strânge, banda coboară
+        // de sub deget și atingerea se pierde.
+        <div className={`turn ${turn.kind}`} onMouseDown={(e) => e.preventDefault()} style={project?.accent ? ({ ['--pc' as string]: project.accent }) : undefined}>
+          <span className="turn-av" aria-hidden="true">{turn.initials}</span>
+          <button type="button" className="turn-t" onClick={toLast} title="Arată mesajul">
+            <span><b>{turn.kind === 'mine' ? `${turn.who} așteaptă răspunsul tău` : `Aștepți răspunsul lui ${turn.who}`}</b> {shortAgo(turn.at, new Date())}</span>
+            {turn.kind === 'mine' && turn.body && <q>{turn.body}</q>}
+          </button>
+          <button type="button" className="turn-x" onClick={skipTurn} aria-label="Ascunde" title="Nu mai arăta până la următorul mesaj"><Icon name="close" size={15} /></button>
+        </div>
+      )}
       {/* Caseta de comentariu (`composerOpen`): în repaus un rând — avatarul
           tău, textul, agrafa; deschisă, acțiunile stau ÎN casetă. Textarea-ul
           e ACELAȘI element în ambele stări (al doilea copil din
@@ -601,7 +656,7 @@ export function Thread({ issueId, projectId, onDirtyChange, onHandoff, reveal }:
             rows={1}
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder="Scrie un comentariu…"
+            placeholder={turn?.kind === 'mine' ? 'Scrie un răspuns…' : 'Scrie un comentariu…'}
             aria-label="Comentariu nou"
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() }
@@ -695,6 +750,7 @@ export function Thread({ issueId, projectId, onDirtyChange, onHandoff, reveal }:
       )}
 
       {sendError && <div className="banner thread-send-error">{sendError}</div>}
+      </>, foot)}
 
       {lightbox && (() => {
         const idx = lightbox.images.findIndex((x) => x.id === lightbox.id)
