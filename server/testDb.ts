@@ -9,6 +9,9 @@ export function testEnv(): Env & { sql: any } {
   sql.exec(readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8'))
   const run = (s: string, args: any[]) => {
     if (args.length > 100) throw new Error('D1: peste 100 de parametri')
+    for (const m of s.matchAll(/LIKE \?(\d+)/g)) {
+      if (new TextEncoder().encode(String(args[Number(m[1]) - 1])).length > 50) throw new Error('D1: LIKE or GLOB pattern too complex')
+    }
     const st = sql.prepare(s)
     const max = Math.max(0, ...[...s.matchAll(/\?(\d+)/g)].map((m) => Number(m[1]))) || (s.match(/\?/g) ?? []).length
     if (args.length !== max) throw new Error(`Wrong number of parameter bindings: ${args.length} vs ${max}: ${s}`)

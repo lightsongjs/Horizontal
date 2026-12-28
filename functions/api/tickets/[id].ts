@@ -7,7 +7,7 @@ interface Env {
   SUPABASE_SERVICE_ROLE_KEY: string
 }
 
-import { sbHeaders, resolveProject, resolveAssignee, themeExists } from '../_tickets-lib'
+import { ilikeExact, sbHeaders, resolveProject, resolveAssignee, themeExists } from '../_tickets-lib'
 import { dueOut, normalizeTheme, parseDue, type DueRow } from '../_api-lib'
 import { ATTACHMENT_SELECT, signAttachments, type AttachmentRow } from '../_attachments-lib'
 
@@ -319,7 +319,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   if ('title' in issueUpdate || move) {
     const wave = move?.wave ?? (issueUpdate.wave as number | undefined) ?? current.wave
     const effectiveTitle = (issueUpdate.title as string | undefined) ?? current.title
-    const encoded = encodeURIComponent(effectiveTitle)
+    const encoded = ilikeExact(effectiveTitle)
     const dupRes = await fetch(
       `${SUPABASE_URL}/rest/v1/issues?project_id=eq.${encodeURIComponent(dupProjectId)}&title=ilike.${encoded}&wave=eq.${wave}&id=neq.${encodeURIComponent(id)}&select=id&limit=1`,
       { headers }

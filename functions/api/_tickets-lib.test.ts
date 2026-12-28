@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { nextIdFrom } from './_tickets-lib'
+import { ilikeExact, nextIdFrom } from './_tickets-lib'
+
+describe('ilikeExact', () => {
+  it('escapează wildcardurile, ca titlul să fie căutat literă cu literă', () => {
+    expect(decodeURIComponent(ilikeExact('100% a_b *c \\d'))).toBe('100\\% a\\_b \\*c \\\\d')
+    expect(ilikeExact('Nota (a)')).toBe(encodeURIComponent('Nota (a)'))
+  })
+})
 
 describe('nextIdFrom', () => {
   it('returns 01 for an empty project', () => {

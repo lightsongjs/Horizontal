@@ -35,6 +35,9 @@ export async function resolveProject(
   return rows[0] ?? null
 }
 
+/** Valoarea lui `ilike.` pentru un text întreg: `%`, `_`, `*` și `\\` sunt litere, nu wildcarduri. */
+export const ilikeExact = (s: string): string => encodeURIComponent(s.replace(/[\\%_*]/g, '\\$&'))
+
 // Pure: given every existing id in a project, produce the next free one.
 export function nextIdFrom(existingIds: string[], prefix: string): string {
   const maxNum = existingIds
