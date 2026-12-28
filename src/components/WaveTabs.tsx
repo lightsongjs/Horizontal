@@ -141,7 +141,7 @@ function SprintMenu({ items, activeWave, open, total, narrow, onChoose, onManage
         title={active ? waveTitle(active, open.get(active.number) ?? 0, total.get(active.number) ?? 0) : undefined}
         onClick={() => setShown((o) => !o)}
       >
-        {active?.archivedAt && <Icon name="archive" size={13} label="arhivat" />}
+        {active?.archivedAt ? <Icon name="archive" size={14} label="arhivat" /> : <Icon name="wave" size={14} />}
         <span className="sprint-t">{active ? name(active) : 'Sprint'}</span>
         <Icon name="dropdown" size={14} />
       </button>

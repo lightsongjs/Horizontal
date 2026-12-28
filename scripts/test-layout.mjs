@@ -169,18 +169,18 @@ for (const width of PHONE_WIDTHS) {
 
 /**
  * Antetul proiectului (`Header` + `ProjectDetail` + `WaveTabs`): numele,
- * sprintul, vederile, „⋯” și „+ Sarcină”. Pe desktop un singur rând; pe
- * telefon vederile au rândul lor și derulează în el. Sprintul se taie, „⋯”
- * și butonul nu ies niciodată din ecran.
+ * vederile, sprintul, „⋯” și „+ Task”. Titlul stă pe pagină, vederile sub el,
+ * la orice lățime; pe telefon derulează în rândul lor. „⋯” și butonul nu ies
+ * niciodată din ecran și nu calcă pe titlu.
  */
 const projHead = (name) => `
-<header class="band" style="--pc:#1f8f5f"><button class="header-drawer-btn"><svg width="20" height="20"></svg></button>
-  <div class="htxt"><div class="hd-title"><div class="logo">MC</div><h1>${name}</h1></div></div>
-  <div id="hd-nav"><div class="tabs"><span class="tabs-sprint"><span class="sprint"><button class="sprint-btn"><span class="sprint-t">Extindere clase 7, 8, 12 și încă ceva</span><svg width="14" height="14"></svg></button></span></span>
-    <button class="tab on">Listă</button><button class="tab">Cards</button><button class="tab">Hartă</button><button class="tab">Teme</button></div></div>
-  <button class="header-search-btn"><svg width="20" height="20"></svg></button>
+<div class="app-body"><header class="proj"><button class="header-drawer-btn"><svg width="20" height="20"></svg></button>
+  <div class="htxt"><div class="hd-title"><div class="logo"><span class="pie big" style="--v:40;--pc:#1f8f5f"></span></div><h1>${name}</h1></div><div class="crumb">O descriere de proiect destul de lungă cât să nu încapă pe un telefon</div></div>
+  <div id="hd-nav"><div class="tabs"><button class="tab on">Listă</button><button class="tab">Cards</button><button class="tab">Hartă</button><button class="tab">Teme</button>
+    <span class="tabs-sprint"><span class="sprint"><button class="sprint-btn"><span class="sprint-t">Extindere clase 7, 8, 12 și încă ceva</span><svg width="14" height="14"></svg></button></span></span></div></div>
+  <div class="hd-acts"><button class="header-search-btn"><svg width="20" height="20"></svg></button>
   <div id="hd-tools"><span class="wb-more-wrap"><button class="wb-more"><svg width="18" height="18"></svg></button></span></div>
-  <button class="header-new-btn"><svg width="16" height="16"></svg>Sarcină</button></header>`
+  <button class="header-new-btn"><svg width="16" height="16"></svg>Task</button></div></header></div>`
 console.log('Antetul proiectului:')
 for (const width of [...PHONE_WIDTHS, 1000, 1440]) {
   const phone = width < 900
@@ -189,12 +189,12 @@ for (const width of [...PHONE_WIDTHS, 1000, 1440]) {
   await page.evaluate((phone) => { if (phone) document.documentElement.dataset.narrow = ''; else { delete document.documentElement.dataset.narrow; document.documentElement.dataset.wide = '' } }, phone)
   const m = await page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect()
-    const mid = (s) => Math.round(r(s).top + r(s).height / 2)
     const h1 = document.querySelector('h1')
     return {
       doc: document.documentElement.scrollWidth, moreR: Math.round(r('.wb-more').right), moreW: Math.round(r('.wb-more').width),
       newR: Math.round(r('.header-new-btn').right), nameW: Math.round(r('h1').width), nameCut: h1.scrollWidth > h1.clientWidth + 1,
-      rows: new Set(['h1', '.sprint-btn', '.tab.on', '.wb-more'].map((s) => Math.round(mid(s) / 8))).size,
+      clear: r('h1').right <= r('.wb-more').left || r('h1').top >= r('.wb-more').bottom - 1,
+      pie: Math.abs(r('.pie').width - r('.pie').height) < 1 && r('.pie').width >= 20,
       tabsBelow: r('.tabs').top >= r('h1').bottom - 1,
       tabsW: [...document.querySelectorAll('.tab')].every((t) => t.scrollWidth <= t.clientWidth + 1),
     }
@@ -203,8 +203,8 @@ for (const width of [...PHONE_WIDTHS, 1000, 1440]) {
   check(`pagina nu se lățește @${width}px`, m.doc <= width, `scrollWidth=${m.doc}px`)
   check(`„⋯" întreg pe ecran @${width}px`, m.moreR <= width && m.moreW >= 30 && m.newR <= width, `dreapta=${m.moreR}px`)
   check(`vederile netăiate @${width}px`, m.tabsW, 'întregi')
-  if (phone) check(`vederile pe rândul lor @${width}px`, m.tabsBelow && m.nameW > 60, `nume ${m.nameW}px`)
-  else check(`un singur rând, numele întreg @${width}px`, !m.nameCut && m.rows <= 2 && !m.tabsBelow, `nume ${m.nameW}px`)
+  check(`vederile sub titlu, numele întreg, butoanele pe lângă @${width}px`, m.tabsBelow && m.nameW > 60 && m.clear && (phone || !m.nameCut), `nume ${m.nameW}px`)
+  check(`cerculețul de progres e rotund @${width}px`, m.pie, 'rotund')
 }
 
 /**
@@ -442,7 +442,7 @@ for (const width of PHONE_WIDTHS) {
       lines: Math.round(ta.scrollHeight / 26),
       clipped: ta.scrollHeight - Math.round(r(ta).height) > 1,
       mirrorGap: Math.abs(mirror.scrollHeight - ta.scrollHeight),
-      saveOnFirstLine: r(save).top - r(head).top <= 10,
+      saveOnFirstLine: r(save).top - r(head).top <= 14,
     }
   })
   await page.close()
@@ -711,7 +711,7 @@ for (const width of PHONE_WIDTHS) {
       scrolls: row.scrollWidth > row.clientWidth,
       sheetOverflow: sheet.scrollWidth - sheet.clientWidth,
       // Pe marginea textului foii, ca descrierea (nu indentate după bifă).
-      aligned: Math.abs(row.getBoundingClientRect().left - 18) < 1,
+      aligned: Math.abs(row.getBoundingClientRect().left - 20) < 1,
       markH: Math.round(mark.height),
     }
   })
@@ -1569,7 +1569,7 @@ for (const width of PHONE_WIDTHS) {
       overflow: head.scrollWidth - head.clientWidth,
       docOverflow: document.documentElement.scrollWidth - innerWidth,
       sameRow: Math.abs(r('.sh-more').top - r('.sh-close').top) <= 2 && Math.abs(r('.sh-save').top + r('.sh-save').height / 2 - r('.sh-close').top - r('.sh-close').height / 2) <= 2,
-      titleRow: r('.sh-title-wrap').top >= r('.sh-close').bottom - 1 && Math.abs(r('.sh-bolt').top - r('.sh-check').top) <= 2,
+      titleRow: r('.sh-title-wrap').top >= r('.sh-close').bottom - 1 && Math.abs(r('.sh-bolt').top - r('.sh-close').top) <= 4,
       titleW: Math.round(r('.sh-title-wrap').width),
     }
   })
@@ -1588,7 +1588,7 @@ for (const width of PHONE_WIDTHS) {
   await page.close()
   check(`antetul cu proiectul nu iese din foaie @${width}px`, h.overflow <= 0 && h.docOverflow <= 0, `${h.overflow}px, pagina +${h.docOverflow}px`)
   check(`„⋯", salvarea și închiderea pe un rând @${width}px`, h.sameRow, `același rând=${h.sameRow}`)
-  check(`bifa, titlul și fulgerul pe rândul lor @${width}px`, h.titleRow && h.titleW > 150, `titlu ${h.titleW}px`)
+  check(`titlul sub rândul cu butoane, fulgerul sus, lângă ele @${width}px`, h.titleRow && h.titleW > 150, `titlu ${h.titleW}px`)
   check(`foaia de mutare nu se lățește @${width}px`, s.overflow <= 0 && s.docOverflow <= 0, `${s.overflow}px, pagina +${s.docOverflow}px`)
   check(`proiectele atingibile, pe un rând @${width}px`, s.lowest >= 44 && s.oneLine, `cel mai scund ${s.lowest}px, un rând=${s.oneLine}`)
 }

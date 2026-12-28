@@ -4,23 +4,25 @@
 
 ## Rândul de jetoane al formularului
 
-Macheta: `design/tichet/sablon.html` (28 dec. 2026). Sub bandă, primul în corp:
+Macheta: `design/things/index.html` (28 dec. 2026). Ordinea corpului: descrierea,
+proprietățile, legăturile, conversația. Proprietățile:
 scadența, persoana, sprintul (de la două), tema — **mereu la vedere**, stinse
 când lipsesc („Fără dată”, „Nimeni”, „Fără temă”). Omul: fără „+” pentru
 proprietăți, fără etichete („Când”, „Cine”), doar iconiță + valoare. Mementoul,
 seria și repetarea apar numai când sunt puse. Ordinea o dă `visibleChips`
-(`src/lib/formChips.ts`, pur, cu teste). **Urgentul e fulgerul de lângă titlu**
+(`src/lib/formChips.ts`, pur, cu teste). **Urgentul e fulgerul din rândul de sus**
 (`.sh-bolt`), nu un jeton.
 
-- **Antetul e o bandă în culoarea proiectului**: ID, „⋯” (atașează, fixează,
+- **Antetul, fără bandă**: ID, fulgerul, „⋯” (atașează, fixează,
   copiază link, panou nou, mută, șterge), deschide mare, închide. Numele
-  proiectului NU se scrie (culoarea îl spune). „Salvează” apare numai când e
+  proiectului NU se scrie. „Salvează” apare numai când e
   ceva de salvat.
 - **Legăturile sunt text, mereu la vedere**: „Necesită”, „Blochează”,
   „Obstacole”, fiecare rând cu câmpul lui de căutat/creat (omul, 28 dec. 2026:
   „nu are rost să dau un click în plus” — un buton „Leagă de…” și taburile au
   ieșit). `data-vf="dep:…"` și `.dep-card-body` rămân: de ele depinde inelul
-  Vim. În foaia de telefon legăturile se văd, dar se schimbă din formular.
+  Vim. În foaia de telefon e `PhoneLinks.tsx`, la fel, dar
+  scrie imediat (foaia n-are „Salvează”), deci verifică cercul înainte.
 - **Un singur popover deschis** (`openPop` din `IssueForm`), în cochilia
   `ChipPop.tsx`: Esc ascultat în faza de CAPTURĂ cu `stopPropagation` (tiparul
   din `Lightbox`) închide doar popoverul și întoarce focusul pe jeton — altfel

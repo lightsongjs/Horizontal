@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from '
 import { useHorizontal } from '../store'
 import { swallowNextClick, useCanWriteIn, useMinuteTick } from '../hooks'
 import { isPingSeries, pingRowTime } from '../lib/pingSeries'
-import { dayOffset, dueChipDay, hasTime, toDayMonth, toTimeInput } from '../lib/schedule'
+import { dayOffset, dueChipDay, hasTime, lateLabel, toTimeInput } from '../lib/schedule'
 import { isPinnedOpen } from '../lib/pinned'
 import {
   LONG_PRESS_MS, crossedFull, dragOffset, inEdge, lockAxis, movedBeyondTap, release, restOffset,
@@ -15,7 +15,7 @@ import { TitleText, openTitleLink } from './TitleText'
 import { Icon } from './Icon'
 import { useTaskActions } from './TaskActions'
 import { NativePick } from './NativePick'
-import { ProjectMark } from './ProjectMark'
+import { FromMark, NoteMark, freshFrom } from './RowMarks'
 import { PinMark, RowPin } from './RowPin'
 
 interface Props {
@@ -66,18 +66,20 @@ const vibrate = (ms: number) => {
  * schimbat ceva din ce arată (`sameRow`).
  */
 export function TaskRow(props: Props) {
-  const { toggleDone, projects } = useHorizontal()
+  const { toggleDone, projects, inbox, assignees } = useHorizontal()
   const toggle = useRef(toggleDone)
   toggle.current = toggleDone
   const onToggle = useCallback((id: string) => void toggle.current(id), [])
   const project = projects.find((p) => p.id === props.issue.projectId)
-  return <TaskRowView {...props} project={project} onToggle={onToggle} />
+  return <TaskRowView {...props} project={project} onToggle={onToggle} from={freshFrom(inbox.fresh, assignees, props.issue.id)} />
 }
 
 interface ViewProps extends Props {
   project: Project | undefined
   /** Stabil (prin ref): `toggleDone` din store se schimbă cu fiecare listă. */
   onToggle(id: string): void
+  /** Cine a scris ultimul, cât n-ai citit; null = nimic nou. Text, ca `memo` să țină. */
+  from: string | null
 }
 
 /** Câmpurile sarcinii la fel ca valoare. Listele (`deps`, `scenarios`) se
@@ -94,7 +96,7 @@ function sameIssue(a: Issue, b: Issue): boolean {
 }
 
 function sameRow(a: ViewProps, b: ViewProps): boolean {
-  return a.onOpen === b.onOpen && a.onToggle === b.onToggle && a.late === b.late && a.docked === b.docked && a.day === b.day
+  return a.onOpen === b.onOpen && a.onToggle === b.onToggle && a.late === b.late && a.docked === b.docked && a.day === b.day && a.from === b.from
     && a.project === b.project && sameIssue(a.issue, b.issue)
 }
 
@@ -118,7 +120,7 @@ function SeriesDue({ issue, otherDay, children }: { issue: Issue; otherDay: bool
 }
 
 /** Cere ca `onOpen` să fie stabil (`openTaskAnywhere` din App). */
-const TaskRowView = memo(function TaskRowView({ issue, onOpen, late = false, docked = false, day = false, project, onToggle }: ViewProps) {
+const TaskRowView = memo(function TaskRowView({ issue, onOpen, late = false, docked = false, day = false, project, onToggle, from }: ViewProps) {
   const ta = useTaskActions()
   const canWrite = useCanWriteIn(issue.projectId)
   const timed = hasTime(issue)
@@ -133,7 +135,7 @@ const TaskRowView = memo(function TaskRowView({ issue, onOpen, late = false, doc
   const due = (
     <>
       {late && issue.dueAt
-        ? <span className="t-time missed">{toDayMonth(issue.dueAt)}</span>
+        ? <span className="t-time missed" title={dueChipDay(issue.dueAt, new Date())}>{lateLabel(issue.dueAt, new Date())}</span>
         : otherDay
           ? <span className="t-time t-day">{dueChipDay(issue.dueAt!, new Date())}{timed && <span className="t-day-h"> {toTimeInput(issue.dueAt!)}</span>}</span>
           : timed && <span className="t-time">{toTimeInput(issue.dueAt!)}</span>}
@@ -169,9 +171,14 @@ const TaskRowView = memo(function TaskRowView({ issue, onOpen, late = false, doc
           )}
       </span>
 
-      <span className="list-title"><TitleText title={issue.title} /></span>
+      <span className={`list-title${from ? ' fresh' : ''}`}><TitleText title={issue.title} /></span>
 
+      {ta.narrow && project && <span className="t-sub">{project.name}</span>}
       <span className="t-tail">
+        {issue.urgent && !issue.done && <UrgentMark />}
+        {!ta.narrow && project && <span className="t-proj" title={project.name}>{project.name}</span>}
+        {issue.desc.trim() !== '' && <NoteMark />}
+        {from && <FromMark name={from} />}
         {/* Fixat sus (`pinnedAt`): piuneza stă prima în coadă. Pe desktop e
             buton (`RowPin`, și în „Fixate", ca să scoți de acolo); pe telefon
             e doar semnul, care în „Fixate" (`day`) lipsește: capul grupului îl
@@ -181,17 +188,10 @@ const TaskRowView = memo(function TaskRowView({ issue, onOpen, late = false, doc
           : pinned && !day && <PinMark />}
         <TaskProgress desc={issue.desc} />
         <Recur rrule={issue.rrule} />
-        {project && (
-          <span className="t-proj" title={project.name}>
-            <ProjectMark project={project} dot="t-dot" />
-            <span className="t-proj-name">{project.name}</span>
-          </span>
-        )}
         {/* O restanță își spune ziua ratată; altfel ora, dacă are una. Fără
             oră nu se scrie nimic, dar coloana își ține locul pe laptop. */}
         <span className="t-when">
           {!series && bell}
-          {issue.urgent && !issue.done && <UrgentMark />}
           {series
             ? <SeriesDue issue={issue} otherDay={otherDay}>{bell}{due}</SeriesDue>
             : due}

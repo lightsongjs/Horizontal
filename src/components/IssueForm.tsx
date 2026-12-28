@@ -1587,6 +1587,18 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
             {saving ? 'Se salvează…' : 'Salvează'}
           </button>
         )}
+        <button
+          type="button"
+          tabIndex={-1}
+          className={`sh-bolt${urgent ? ' on' : ''}`}
+          disabled={!canWrite}
+          aria-pressed={urgent}
+          aria-label="Urgent"
+          title={urgent ? 'Urgent — apasă ca să scoți (!)' : 'Marchează urgent (!)'}
+          onClick={() => setUrgent((v) => !v)}
+        >
+          <Icon name="urgent" size={18} />
+        </button>
         {isEdit && existing && (
           <span className="sh-more-wrap" ref={moreWrapRef}>
             <button ref={moreBtnRef} tabIndex={-1} className="sh-ib sh-more" onClick={() => setMoreOpen((o) => !o)} aria-haspopup="menu" aria-expanded={moreOpen} aria-label="Mai multe" title="Mai multe">
@@ -1725,18 +1737,6 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
             }}
           />
         </span>
-        <button
-          type="button"
-          tabIndex={-1}
-          className={`sh-bolt${urgent ? ' on' : ''}`}
-          disabled={!canWrite}
-          aria-pressed={urgent}
-          aria-label="Urgent"
-          title={urgent ? 'Urgent — apasă ca să scoți (!)' : 'Marchează urgent (!)'}
-          onClick={() => setUrgent((v) => !v)}
-        >
-          <Icon name="urgent" size={18} />
-        </button>
       </div>
 
       {/* BODY */}
@@ -1751,7 +1751,6 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
               jetoane). Coloana întreagă e zona de drop — vezi `dropZone` în
               Attachments; cât se trage un fișier, bara reapare. */}
           <div className={`form-col form-col-desc ${dropActive ? 'att-dropping' : ''}`} ref={descColRef}>
-            {chipRow}
             {/* Formularul are butonul Salvează: bifa schimbă doar `desc` local
                 (formularul devine „murdar"), salvarea rămâne explicită. */}
             <DescFold
@@ -1779,7 +1778,7 @@ export function IssueForm({ issueId, docked = false, draft, revealThread = false
                 addRef={addFilesRef}
               />
             )}
-            {/* DEPS ZONE */}
+            {chipRow}
             {linksText}
 
           </div>

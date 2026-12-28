@@ -69,7 +69,7 @@ aceeași intrare (fără istoric nou), deci Back închide formularul și te las�
 pe lista din care ai pornit. Un tichet creat din formularul complet
 (`openEditIssue(id, { full: true })`) rămâne în formular.
 
-**Rândul de jetoane stă sub titlu** în foaia de tichet (redesignul „Senin", 2026-10-14): foaia se deschide ca să citești, deci ziua se vede odată cu titlul, chiar peste o descriere lungă. În foaia rapidă rămâne jos, lângă tastatură — acolo întâi scrii. Mânerul de sus închide foaia trăgând-o în jos (`sheetDismiss`, `lib/swipe.ts`).
+**Foaia de tichet ține tot ecranul**, cu „înapoi” în stânga sus (28 dec. 2026, `design/things`); descrierea întâi, apoi rândul de jetoane, legăturile și conversația. Firul stă deci mai jos: devine citit când ajungi la el, iar bara „X așteaptă” te duce acolo. În foaia rapidă rămâne jos, lângă tastatură — acolo întâi scrii. Mânerul de sus închide foaia trăgând-o în jos (`sheetDismiss`, `lib/swipe.ts`).
 
 **Ordinea rândului, în ambele foi** (decizia omului, 2026-10-16, macheta
 `design/quick-row/index.html`, varianta A): `[zi] [proiect] (inițiale) ···

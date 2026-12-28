@@ -5,6 +5,9 @@ import { useUI } from '../ui'
 import { HiddenDone, WaveTabs, type WhoFilter } from './WaveTabs'
 import { NoWaves } from './NoWaves'
 import { BulkBar } from './BulkBar'
+import { QuickAdd } from './QuickAdd'
+import { FromMark, NoteMark, freshFrom } from './RowMarks'
+import { dayOffset } from '../lib/schedule'
 import { useHideDone, useOrderedLayers, useWaveActions, useVimNav, useCanWrite } from '../hooks'
 import { layerVar } from '../lib/layerColors'
 import { DueChip, UrgentMark } from './DueChip'
@@ -21,8 +24,8 @@ import { PinMark, RowPin, useRowPinKey } from './RowPin'
 import { useTheme } from '../theme'
 import { useVimListBusy, useVimSelection } from '../vim'
 
-export function ListView() {
-  const { waves, activeWave, byId, stateOf, themeOf, toggleDone, blockedByObstacle, assignees, assigneeShort, project } = useHorizontal()
+export function ListView({ focusSignal = 0 }: { focusSignal?: number }) {
+  const { inbox, waves, activeWave, byId, stateOf, themeOf, toggleDone, blockedByObstacle, assignees, assigneeShort, project } = useHorizontal()
   const { openEditIssue, dockedIssueId } = useUI()
   const canWrite = useCanWrite()
   const [hideDone, toggleHideDone] = useHideDone()
@@ -143,6 +146,10 @@ export function ListView() {
           }}
         />
 
+        {!ta.narrow && canWrite && project && (
+          <QuickAdd ctx={{ mode: 'project', projectId: project.id, wave: activeWave }} focusSignal={focusSignal} />
+        )}
+
         {!waves.some((w) => w.number !== 0) && orderedLayers.length === 0 ? (
           <NoWaves />
         ) : orderedLayers.length === 0 ? (
@@ -198,6 +205,8 @@ export function ListView() {
                   else if (!openTitleLink(e)) openEditIssue(id)
                 }
 
+                const from = freshFrom(inbox.fresh, assignees, id)
+                const today = !it.done && !!it.dueAt && dayOffset(it.dueAt, new Date()) === 0
                 const pinned = isPinnedOpen(it)
                 // Piuneza-buton doar pe desktop și în modul obișnuit: în arbore
                 // și în selecție un click pe rând înseamnă altceva.
@@ -237,9 +246,21 @@ export function ListView() {
                         )}
                     </span>
                     {theme && <span className="theme-dot" style={{ background: theme.color }} />}
-                    <span className="list-title"><TitleText title={it.title} /></span>
+                    {today ? <span className="row-today" title="Azi"><Icon name="today" size={15} label="Azi" /></span> : !it.done && <DueChip issue={it} />}
+                    <span className={`list-title${from ? ' fresh' : ''}`}><TitleText title={it.title} /></span>
                     {/* Coada rândului: aceeași ordine ca `.t-tail` din TaskRow. */}
                     <span className="row-tail">
+                      {it.urgent && !it.done && <UrgentMark />}
+                      {it.desc.trim() !== '' && <NoteMark />}
+                      {from && <FromMark name={from} />}
+                      {waits.length > 0 && (
+                        <span className="row-wait" title={waits.map((w) => w.title).join('\n')}>
+                          <span className="row-wait-t">așteaptă {waits[0].title}</span>
+                          {waits.length > 1 && <span>+{waits.length - 1}</span>}
+                        </span>
+                      )}
+                      <ObstacleChip issueId={id} />
+                      <span className="row-gap" />
                       {/* Numele întreg pe ecran lat, pastila cu inițiale pe
                           telefon (CSS le schimbă la 560px): 96px de nume ar
                           fi luat jumătate din titlu acolo, iar titlul e
@@ -258,15 +279,7 @@ export function ListView() {
                         ? <RowPin pinned={pinned} onToggle={() => void ta.run({ kind: 'pin', value: !pinned }, [id])} />
                         : pinned && <PinMark />}
                       <TaskProgress desc={it.desc} />
-                      {waits.length > 0 && (
-                        <span className="row-wait" title={waits.map((w) => w.title).join('\n')}>
-                          <span className="row-wait-t">așteaptă {waits[0].title}</span>
-                          {waits.length > 1 && <span>+{waits.length - 1}</span>}
-                        </span>
-                      )}
-                      {it.urgent && !it.done && <UrgentMark />}
-                      <DueChip issue={it} />
-                      <ObstacleChip issueId={id} />
+                      {today && <DueChip issue={it} />}
                       {/* ID-ul în coadă: pe desktop se caută după el; sub
                           900px iese (CSS), titlul are nevoie de loc. */}
                       <span className="list-id">{displayIssueId(id)}</span>

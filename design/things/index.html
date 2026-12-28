@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ro" data-theme="dark" data-view="laptop" data-open="lista">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Horizontal, după Things 3</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..750&display=swap">
+<style>
+:root{--bg:#1D1E22;--side:#17181B;--paper:#292B31;--hover:#26272C;--sel:#2E3138;--line:#33353C;--t1:#F0EFEC;--t2:#B4B4BB;--t3:#8F9099;--box:#6B6D77;--accent:#6FA0FF;--on:#10131A;--red:#FF7F86;--urgent:#FFA05C;--star:#FFC93D;--pill:#363941;--sh:0 1px 2px rgba(0,0,0,.35),0 10px 34px rgba(0,0,0,.38);--mix:#fff 22%}
+[data-theme=light]{--bg:#fff;--side:#F5F6F8;--paper:#fff;--hover:#F6F7F9;--sel:#E3E6EB;--line:#E6E7EB;--t1:#1D1E22;--t2:#56585F;--t3:#73757E;--box:#B3B5BD;--accent:#2368DC;--on:#fff;--red:#D42F48;--urgent:#B34A00;--star:#F5B800;--pill:#E9EBEF;--sh:0 0 0 1px rgba(20,22,30,.06),0 2px 4px rgba(20,22,30,.06),0 12px 34px rgba(20,22,30,.13);--mix:#000 24%}
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{font:400 15px/21px Inter,system-ui,sans-serif;background:var(--bg);color:var(--t1);-webkit-font-smoothing:antialiased;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit;background:none;border:0;padding:0}button{cursor:pointer;text-align:left}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:6px}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.pc{--c:color-mix(in srgb,var(--p),var(--mix))}
+/* cadru */
+.app{height:100%;display:flex;background:var(--bg);position:relative;overflow:hidden}
+.side{width:248px;flex:none;background:var(--side);display:flex;flex-direction:column;padding:16px 10px 10px}
+.side .in{flex:1;overflow:auto;scrollbar-width:none}
+.nv{display:flex;align-items:center;gap:10px;width:100%;height:32px;padding:0 10px;border-radius:7px;font-size:14.5px;font-weight:500}
+.nv:hover{background:var(--hover)}.nv.on{background:var(--sel)}.nv>span:not(.pie){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nv small{font-size:13px;color:var(--t3);font-variant-numeric:tabular-nums}.nv .bad{background:var(--red);color:var(--on);border-radius:9px;padding:0 7px;font-weight:650;line-height:18px}
+.nv.pr{color:var(--t2)}.nv.pr.on{color:var(--t1)}.area{font-weight:650;font-size:14px;padding:20px 10px 5px}
+.gap{height:14px}
+.main{flex:1;min-width:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;position:relative}
+.col{max-width:820px;margin:0 auto;padding:40px 44px 140px}
+.bar{position:absolute;right:22px;top:18px;z-index:3;display:flex;gap:8px;align-items:center}
+.add{display:flex;align-items:center;gap:6px;height:34px;padding:0 14px 0 10px;border-radius:9px;background:var(--accent);color:var(--on);font-weight:620;font-size:14px}
+.ic{width:34px;height:34px;display:grid;place-items:center;border-radius:8px;color:var(--t3)}.ic:hover{background:var(--hover);color:var(--t1)}
+/* titlul paginii */
+h1{display:flex;align-items:center;gap:12px;font-size:27px;line-height:34px;font-weight:700;letter-spacing:-.018em}
+h1 svg.i{width:27px;height:27px}
+.pie{--s:15px;width:var(--s);height:var(--s);border-radius:50%;flex:none;border:1.6px solid var(--c);padding:2px;background:conic-gradient(var(--c) calc(var(--v)*1%),transparent 0) content-box}
+h1 .pie{--s:25px;border-width:2.6px;padding:3px}
+.about{color:var(--t2);margin:6px 0 0;max-width:62ch}
+.tabs{display:flex;gap:4px;align-items:center;margin:16px 0 0 -10px;font-size:14px;font-weight:540;color:var(--t3);flex-wrap:wrap}
+.tabs button{height:28px;padding:0 11px;border-radius:14px;display:flex;align-items:center;gap:5px}.tabs button:hover{color:var(--t1)}.tabs .on{background:var(--pill);color:var(--t1)}
+.tabs i{width:1px;height:16px;background:var(--line);margin:0 6px}.tabs svg.i{width:14px;height:14px}
+/* grupuri si randuri */
+.g{margin-top:26px}.g h2{display:flex;gap:8px;align-items:baseline;font-size:15px;line-height:22px;font-weight:660;padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:5px;color:var(--c,var(--t1))}
+.g h2 small{font-size:13px;font-weight:450;color:var(--t3)}.g h2.late{color:var(--red)}
+.g h2 b{font-size:25px;line-height:26px;letter-spacing:-.02em}
+.gol{margin-top:16px}.gol h2{border:0;margin:0;padding:0;opacity:.55}
+.r{display:flex;align-items:center;gap:11px;min-height:36px;padding:0 10px;margin:0 -10px;border-radius:8px;cursor:default;transition:opacity .3s}
+.r:hover{background:var(--hover)}.r.sel{background:var(--sel)}.r.done{opacity:.5}
+.ck{width:17px;height:17px;border-radius:5px;border:1.6px solid var(--box);flex:none;display:grid;place-items:center;position:relative;transition:.15s}
+.ck::after{content:"";position:absolute;inset:-10px}.ck:hover{border-color:var(--c)}.ck svg.i{width:13px;height:13px;stroke-width:3.4;opacity:0;color:var(--bg)}
+.ck.on{background:var(--c);border-color:var(--c)}.ck.on svg.i{opacity:1}.ck.wt{border-style:dashed}
+.tt{flex:1;min-width:0;display:flex;align-items:center;gap:8px}.tt>b{font-weight:450;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tt>*{flex:none}.tt>b{flex:0 1 auto}.tt svg.i{width:15px;height:15px;color:var(--t3)}svg.i.st{color:var(--star);fill:var(--star)}svg.i.bolt{color:var(--urgent);fill:var(--urgent)}
+.sub{color:var(--t3);font-size:13px;white-space:nowrap}
+.dt{background:var(--pill);color:var(--t2);font-size:12.5px;line-height:20px;font-weight:560;border-radius:5px;padding:0 7px}
+.rt{font-size:13px;color:var(--t3);font-variant-numeric:tabular-nums;white-space:nowrap}.rt.late{color:var(--red);font-weight:600}
+.av{width:20px;height:20px;border-radius:50%;background:var(--pill);color:var(--t2);font-size:9.5px;font-weight:680;display:grid;place-items:center;flex:none}
+.av.cl{background:var(--c);color:var(--bg)}.un{font-weight:640!important}
+/* foaia */
+.card{background:var(--paper);border-radius:12px;box-shadow:var(--sh);display:flex;flex-direction:column;position:relative}
+.main .card{margin:12px -22px 16px;padding:0 0 12px}
+.wrap{display:grid;grid-template-rows:1fr;}.wrap.go{animation:op .26s cubic-bezier(.2,.8,.25,1)}.wrap>div{min-height:0}
+@keyframes op{from{grid-template-rows:0fr;opacity:.2}to{grid-template-rows:1fr;opacity:1}}.wrap>div{margin:0 -60px;padding:0 60px}.wrap.go>div{overflow:hidden}
+@media(prefers-reduced-motion:reduce){.wrap.go{animation:none}}
+.hd{display:flex;gap:11px;align-items:flex-start;padding:15px 12px 0 22px}.hd .ck{margin-top:3px}.hd h3{flex:1;font-size:17px;line-height:23px;font-weight:630;letter-spacing:-.008em;outline:0}
+.hd .tl{display:flex;margin:-5px 0 0}.hd .tl .off{color:var(--t3)}.id{font-size:12.5px;color:var(--t3);line-height:23px;font-variant-numeric:tabular-nums}
+.bd{padding:6px 22px 4px 50px}
+.ds{color:var(--t1);max-width:66ch}.ds.no{color:var(--t3)}
+.ps{display:flex;flex-wrap:wrap;gap:2px 6px;margin:10px 0 0 -8px}.ps button{display:flex;align-items:center;gap:7px;height:30px;padding:0 8px;border-radius:7px;font-size:14px;font-weight:520}.ps button:hover{background:color-mix(in srgb,var(--t1) 7%,transparent)}
+.ps svg.i{width:16px;height:16px;color:var(--t3)}.ps .no{color:var(--t3);font-weight:450}
+.lk{margin-top:10px;font-size:14px}.lk div{display:grid;grid-template-columns:84px 1fr;gap:8px;min-height:27px;align-items:start;line-height:27px}.lk span{color:var(--t3)}
+.lk p{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center}.lk a{color:var(--t1);cursor:pointer}.lk a:hover{color:var(--accent)}.lk a.dn{color:var(--t3);text-decoration:line-through}.lk input{flex:1;min-width:110px;height:27px;outline:0}.lk input::placeholder,textarea::placeholder,.nw input::placeholder{color:var(--t3);opacity:1}
+/* conversatia */
+.cv{border-top:1px solid var(--line);margin:14px 22px 0;padding:8px 0 4px}.day{text-align:center;font-size:12.5px;color:var(--t3);padding:4px}
+.m{display:flex;gap:9px;margin:7px 0;max-width:86%}.m .av{width:26px;height:26px;font-size:10.5px;margin-top:2px}.m div{border-radius:13px;padding:7px 12px 8px;background:color-mix(in srgb,var(--t1) 7%,transparent)}
+.m small{display:block;font-size:12.5px;line-height:18px;color:var(--t2);font-weight:600}.m small i{font-style:normal;font-weight:450;color:var(--t3);margin-left:6px}
+.m.me{margin-left:auto;width:fit-content}.m.cl div{background:color-mix(in srgb,var(--c) 20%,var(--paper))}.m.cl small{color:var(--c)}
+.ft{margin:6px 14px 0;border-radius:11px;background:color-mix(in srgb,var(--t1) 6%,var(--paper));overflow:hidden}
+.tn{display:flex;align-items:center;gap:9px;padding:7px 12px;font-size:13.5px;background:color-mix(in srgb,var(--accent) 17%,var(--paper))}.tn b{font-weight:620}.tn.th{background:none;color:var(--t2);padding-bottom:0}
+.ft label{display:flex;align-items:center;padding:0 6px 0 13px}.ft textarea{flex:1;height:42px;padding:11px 0 9px;resize:none;outline:0}.ft .ic{width:32px;height:32px}
+.nw .hd input{flex:1;font-size:16px;height:24px;outline:0}
+/* in lateral */
+.pane{width:452px;flex:none;padding:14px 14px 14px 0}.pane .card{height:100%;overflow:hidden;padding-bottom:14px}.pane .sc{flex:1;overflow:auto;scrollbar-width:none;padding-bottom:6px}.pane .bd{padding-left:22px}
+.haspane .bar{right:466px}.haspane .col{padding:40px 36px 140px}
+/* telefon */
+.phone{display:none}
+[data-view=telefon] .lap{display:none}[data-view=telefon] .phone{display:flex;gap:44px;justify-content:center;align-items:flex-start;height:100%;padding:24px 20px 90px;overflow:auto;background:color-mix(in srgb,var(--t1) 9%,var(--bg))}
+.ph{width:390px;height:800px;flex:none;border-radius:38px;overflow:hidden;background:var(--bg);position:relative;display:flex;flex-direction:column;box-shadow:0 0 0 9px #0c0d0f,0 20px 60px rgba(0,0,0,.4)}
+.ph .top{display:flex;justify-content:space-between;padding:12px 10px 0;flex:none}.ph .ic{width:44px;height:44px}.ph .ic svg.i{width:21px;height:21px}
+.ph .sc{flex:1;overflow:auto;scrollbar-width:none}.ph .col{padding:4px 20px 110px}.ph .r{min-height:46px;padding:4px 10px}.ph .ck{width:20px;height:20px;border-radius:6px}.ph .tt{font-size:16px}.ph .r .id{display:none}
+.ph .two{flex:1;min-width:0}.ph .two .sub{display:block;line-height:17px}.ph .tabs{flex-wrap:nowrap;overflow:auto;scrollbar-width:none;margin-right:-20px}.ph .tabs button{height:34px;flex:none}
+.acts{display:flex;align-items:center;gap:2px}.acts .id{margin-right:6px}.ph .hd .id,.ph .hd .tl{display:none}.ph .ps{gap:0 2px}.ph .ps button{padding:0 7px}.ph .tabs{gap:0}.ph .tabs i{margin:0 4px}.fab{position:absolute;right:20px;bottom:84px;width:56px;height:56px;border-radius:50%;background:var(--accent);color:var(--on);display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.3)}.fab svg.i{width:26px;height:26px}
+.dock{flex:none;display:flex;background:var(--side);padding:7px 0 14px}.dock button{flex:1;display:grid;justify-items:center;gap:2px;font-size:11.5px;color:var(--t3);font-weight:540;min-height:44px}.dock .on{color:var(--t1)}
+.ph .card{flex:1;min-height:0;border-radius:0;box-shadow:none;background:var(--bg);--paper:var(--bg)}.ph .card .hd{padding:0 10px 0 20px}.ph .hd h3{font-size:20px;line-height:26px}.ph .bd{padding:8px 20px 4px}.ph .bd,.ph .m div,.ph textarea{font-size:16px;line-height:23px}.ph .ps button{height:40px;font-size:15.5px}.ph .lk{font-size:15px}.ph .lk div{min-height:32px;line-height:32px}.ph .lk input{height:32px}.ph .lk p{gap:0 12px}.ph .ft{margin-bottom:18px;background:var(--hover)}.ph .ft .ic{width:44px;height:44px}
+/* comutatoarele machetei */
+.ctl{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;gap:14px;background:#0D0E11;color:#C9CAD0;border-radius:13px;padding:6px 8px;box-shadow:0 8px 30px rgba(0,0,0,.4);font-size:13px;white-space:nowrap}
+.ctl div{display:flex;align-items:center;gap:2px}.ctl span{padding:0 6px;color:#9B9CA5}.ctl button{height:30px;padding:0 11px;border-radius:8px;font-weight:540}.ctl button[aria-pressed=true]{background:#33363F;color:#fff}
+.haspane~.ctl{left:calc(248px + (100vw - 714px)/2)}[data-view=telefon] .ctl{left:50%!important}[data-view=telefon] .ctl .lp{display:none}
+/* pe un telefon adevarat: macheta umple ecranul, cate un ecran odata */
+.real .phone{padding:0!important;gap:0!important;overflow:hidden!important}.real .ph{width:100%;height:100dvh;border-radius:0;box-shadow:none}
+.real:not(.tk) #p2,.real.tk #p1{display:none}.real .ctl{top:10px;bottom:auto;padding:3px}.real.tk .ctl,.real .ctl div:not(:nth-child(2)){display:none}.real .ctl button{height:34px}
+</style></head>
+<body>
+<div class="app lap" id="lap"></div><div class="phone"><div class="ph" id="p1"></div><div class="ph" id="p2"></div></div>
+<div class="ctl" id="ctl"></div>
+<script>
+const I={search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',star:'<path d="m12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2-5.6-3-5.6 3 1.2-6.2L3 9.500l6.300-.8z"/>',cal:'<rect x="3.500" y="5" width="17" height="15.500" rx="2.500"/><path d="M3.500 10h17M8 3v4M16 3v4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.6-4 3.700-6 7.500-6s6.900 2 7.500 6"/>',inbox:'<path d="M3.500 13.500 6 5h12l2.500 8.500V19h-17zM3.500 13.500H9l1 2.500h4l1-2.500h5.500"/>',plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="m5 12.500 4.500 4.500L19 7"/>',bolt:'<path d="M13 2.500 5 13.500h6l-1 8 8-11h-6z"/>',dots:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',note:'<path d="M6 3h8l4.500 4.500V21H6zM14 3v5h4.500"/>',layers:'<path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5"/>',tag:'<path d="M3.500 3.500H12l8.500 8.500-8 8L3.500 12zM8 8h.01"/>',clip:'<path d="m20 11-8.500 8.500a5 5 0 0 1-7-7L13 4a3.300 3.300 0 0 1 4.700 4.700L9.300 17a1.600 1.600 0 0 1-2.300-2.300L15 7"/>',down:'<path d="m7 10 5 5 5-5"/>',back:'<path d="m14.500 5-7 7 7 7"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',chat:'<path d="M4 5h16v11.500H11L6.500 20.500v-4H4z"/>'}
+const i=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`,esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+const P={tur:{v:35,n:'Aplicație Turism',c:'#1FA58F',a:'Clienți',d:'Prima versiune merge la Ana pe 15 ianuarie: conturi, excursii, listă de participanți.'},mag:{v:60,n:'Magazin Lână',c:'#D9628C',a:'Clienți',d:''},hz:{v:78,n:'Horizontal',c:'#4C86F0',a:'Personal',d:''},casa:{v:20,n:'Casă',c:'#C98A1B',a:'Personal',d:''},gr:{v:50,n:'Greacă',c:'#8A6BE0',a:'Personal',d:''}}
+const U={io:{n:'Ionuț',i:'IO'},ana:{n:'Ana',i:'AN',cl:1},mi:{n:'Mihai',i:'MI'}}
+let T=[
+{p:'tur',t:'Conturi și cine ce vede',day:0,h:'10:00',u:1,who:'io',spr:'Lansare',tem:'Conturi',ds:'Fiecare om vede doar excursiile în care e invitat. Ghizii văd și telefoanele participanților.',need:[1],obs:['Lipsește lista finală de ghizi'],cv:[['io','ieri','17:05','Ghizii văd telefoanele, participanții nu. E bine așa?'],['ana','azi','9:12','Da, e bine. Dar participantul poate vedea lista celorlalți? Eu aș zice că da, fără telefoane.']],nou:1},
+{p:'tur',t:'Baza de date în Frankfurt',done:1,spr:'Lansare'},
+{p:'tur',t:'Textul pentru mailul de bun venit',day:1,who:'ana',spr:'Lansare',cv:[['io','ieri','12:00','Ana, îmi trimiți textul pentru mailul de bun venit?']]},
+{p:'tur',t:'Ecranul de logare',u:1,spr:'Lansare',ds:'Mail și parolă, plus „am uitat parola”.'},
+{p:'tur',t:'Iconița și numele aplicației',spr:'Lansare',tem:'Aspect'},
+{p:'tur',t:'Lista excursiilor',need:[0],spr:'Lansare',ds:'Cele viitoare sus, cele trecute strânse.'},
+{p:'tur',t:'Adaugă participanți din Excel',need:[0],spr:'Lansare'},
+{p:'tur',t:'Mail automat la cont nou',need:[2,0],spr:'Lansare'},
+{p:'tur',t:'Program pe zile, cu hartă',need:[5],spr:'Lansare'},
+{p:'tur',t:'Notificare cu o oră înainte de plecare',need:[8],spr:'Lansare',day:9},
+{p:'mag',t:'Preț greșit la firele de merino',day:-1,h:'18:00',u:1,ds:'Pe site apare 32 de lei, în depozit 38.'},
+{p:'casa',t:'Programare la revizia centralei',day:-2},
+{p:'hz',t:'Răspunde-i lui Mihai despre widget',day:0,h:'12:30',cv:[['mi','azi','8:45','Widgetul arată doar primele cinci task-uri. Le lăsăm așa sau facem lista să deruleze?']],nou:1},
+{p:'casa',t:'Cumpără becuri pentru hol',day:0},{p:'gr',t:'Lecția 14, dialogul de la piață',day:0,h:'20:00'},{p:'mag',t:'Poze noi pentru pagina de start',day:0,who:'mi'},{p:'hz',t:'Schimbă parola de la router',day:0},
+{p:'mag',t:'Trimite factura pe decembrie',day:1,h:'9:00'},{p:'casa',t:'Dus bradul',day:3},{p:'hz',t:'Widget nou pe Android',day:3,ds:'Ultimul pas din redesign.'},{p:'gr',t:'Lecția 15',day:4},{p:'mag',t:'Reduceri de ianuarie, bannerul',day:4,h:'11:00',u:1},{p:'casa',t:'Plata la întreținere',day:6}]
+T.forEach((x,k)=>Object.assign(x,{k,id:({tur:'TUR',mag:'LAN',hz:'H',casa:'CAS',gr:'GR'})[x.p]+'-'+(k+11),who:x.who||'io',need:x.need||[],obs:x.obs||[],cv:x.cv||[]}))
+const real=innerWidth<700,B=document.body;if(real){B.classList.add('real');document.documentElement.dataset.view='telefon';addEventListener('popstate',()=>B.classList.remove('tk'))}
+const S={pg:'azi',open:null,ppg:'tur',ptask:0,nw:0},R=document.documentElement.dataset
+const pc=p=>`style="--p:${P[p].c}"`,dl=d=>d==0?'azi':d==1?'mâine':d==-1?'ieri':d<0?`acum ${-d} zile`:`${d<4?28+d:d-3} ${d<4?'dec':'ian'}`
+const wait=x=>!x.done&&x.need.some(k=>!T[k].done),depth=x=>wait(x)?1+Math.max(...x.need.filter(k=>!T[k].done).map(k=>depth(T[k]))):0
+const turn=x=>{const l=x.cv.at(-1);return !l||x.done||x.nr?null:l[0]!='io'?{me:1,by:l[0]}:x.who!='io'?{me:0,by:x.who}:null}
+const av=a=>`<span class="av ${U[a].cl?'cl':''}" title="${U[a].n}">${U[a].i}</span>`
+const ck=x=>`<button class="ck ${x.done?'on':''} ${wait(x)?'wt':''}" data-ck="${x.k}" role="checkbox" aria-checked="${!!x.done}" aria-label="${esc(x.t)}">${i('check')}</button>`
+const pie=p=>`<span class="pie" style="--v:${P[p].v}"></span>`
+function row(x,pg,ph){const tu=turn(x),inP=P[pg],late=x.day<0&&!x.done
+ const pre=inP&&x.day!=null&&!x.done?(x.day==0?i('star','st'):`<span class="dt">${dl(x.day)}</span>`):''
+ const tt=`<div class="tt">${pre}<b class="${x.nou&&tu?.me?'un':''}">${esc(x.t)}</b>${x.u&&!x.done?i('bolt','bolt'):''}${inP||ph?'':`<span class="sub">${P[x.p].n}</span>`}${x.ds?i('note'):''}${tu?.me?av(tu.by):x.cv.length?i('chat'):''}</div>`
+ const rt=late?`<span class="rt late">${dl(x.day)}</span>`:x.h?`<span class="rt">${x.h}</span>`:inP?`<span class="id">${x.id}</span>`:''
+ return `<div class="r pc ${x.done?'done':''} ${S.open==x.k&&!ph?'sel':''}" ${pc(x.p)} data-r="${x.k}">${ck(x)}${ph&&!inP?`<div class="two">${tt}<span class="sub">${P[x.p].n}</span></div>`:tt}${rt}</div>`}
+const links=x=>{const L=(n,a,pl)=>`<div><span>${n}</span><p>${a.map(y=>typeof y=='string'?`<a>${esc(y)}</a>`:`<a data-r="${y.k}" class="${y.done?'dn':''}">${esc(y.t)}</a>`).join('')}<input placeholder="${a.length?'+ încă unul':pl}" aria-label="${n}"></p></div>`
+ return `<div class="lk">${L('Necesită',x.need.map(k=>T[k]),'niciun task')}${L('Blochează',T.filter(y=>y.need.includes(x.k)),'niciun task')}${L('Obstacole',x.obs,'niciunul')}</div>`}
+function card(x,ph){const tu=turn(x);let d='';const pr=(ic,v,no)=>`<button class="${v?'':'no'}">${ic}${v||no}</button>`
+ const conv=x.cv.length?`<div class="cv">${x.cv.map(([a,z,h,t])=>`${z!=d?`<div class="day">${d=z}</div>`:''}<div class="m ${a=='io'?'me':U[a].cl?'cl':''}">${a=='io'?'':av(a)}<div>${a=='io'?'':`<small>${U[a].n}${U[a].cl?', client':''}<i>${h}</i></small>`}${esc(t)}</div></div>`).join('')}</div>`:''
+ const mid=`<div class="bd"><p class="ds ${x.ds?'':'no'}">${x.ds?esc(x.ds):'Scrie detalii'}</p><div class="ps">${pr(i('cal'),x.day!=null?dl(x.day)[0].toUpperCase()+dl(x.day).slice(1)+(x.h?', '+x.h:''):'','Fără dată')}${pr(av(x.who),U[x.who].n)}${pr(i('layers'),x.spr,'Fără sprint')}${pr(i('tag'),x.tem,'Fără temă')}</div>${links(x)}</div>${conv}`
+ return `<div class="card pc" ${pc(x.p)} data-card="${x.k}"><div class="hd">${ck(x)}<h3 contenteditable="plaintext-only" spellcheck="false">${esc(x.t)}</h3><span class="id">${x.id}</span><div class="tl"><button class="ic" data-u="${x.k}" aria-label="Urgent" aria-pressed="${!!x.u}">${i('bolt',x.u?'bolt':'')}</button><button class="ic" aria-label="Mai multe">${i('dots')}</button>${ph?'':`<button class="ic" data-x aria-label="Închide">${i('x')}</button>`}</div></div><div class="sc">${mid}</div>
+ <div class="ft">${tu?`<div class="tn ${tu.me?'':'th'}">${av(tu.by)}<span>${tu.me?`<b>${U[tu.by].n} așteaptă răspunsul tău</b>`:`Aștepți răspunsul: ${U[tu.by].n}`}</span></div>`:''}<label><textarea data-ta="${x.k}" rows="1" placeholder="${tu?.me?'Răspunde':'Scrie un comentariu'}"></textarea><button class="ic" aria-label="Atașează">${i('clip')}</button></label></div></div>`}
+const item=(x,pg,ph)=>!ph&&R.open=='lista'&&S.open==x.k?`<div class="wrap ${S.anim?'go':''}"><div>${card(x)}</div></div>`:row(x,pg,ph)
+const grp=(t,a,pg,ph,c='',cnt=1)=>a.length?`<section class="g">${`<h2 class="${c}">${t}${cnt?` <small>${a.length}</small>`:''}</h2>`}${a.map(x=>item(x,pg,ph)).join('')}</section>`:''
+function page(pg,ph){const nw=S.nw&&!ph?`<div class="card nw pc" ${pc(P[pg]?pg:'hz')}><div class="hd"><span class="ck"></span><input id="nw" placeholder="Task nou, de ex. „sună la hotel mâine la 9”" aria-label="Task nou"></div></div>`:'',by=(a,b)=>(a.h?parseFloat(a.h.replace(':','.')):99)-(b.h?parseFloat(b.h.replace(':','.')):99)
+ if(pg=='azi')return `<h1>${i('star','st')}Azi</h1>${nw}${grp('Restanțe',T.filter(x=>x.day<0&&!x.done),pg,ph,'late')}${grp('De făcut',T.filter(x=>x.day==0&&!x.done).sort(by),pg,ph)}${grp('Terminate',T.filter(x=>x.day<=0&&x.done),pg,ph)}`
+ if(pg=='zile')return `<h1><span style="color:var(--red)">${i('cal')}</span>7 zile</h1>${nw}${[1,2,3,4,5,6].map(d=>{const a=T.filter(x=>x.day==d&&!x.done).sort(by),z=['','mâine','miercuri','joi','vineri','sâmbătă','duminică'][d];return `<section class="g ${a.length?'':'gol'}"><h2><b>${d<4?28+d:d-3}</b> <small>${z}</small></h2>${a.map(x=>item(x,pg,ph)).join('')}</section>`}).join('')}`
+ if(pg=='mele')return `<h1>${i('user')}Ale mele</h1>${nw}${grp('Așteaptă răspunsul tău',T.filter(x=>turn(x)?.me),pg,ph)}${grp('Aștepți răspunsul lor',T.filter(x=>turn(x)&&!turn(x).me),pg,ph)}`
+ const a=T.filter(x=>x.p==pg),o=a.filter(x=>!x.done),D=k=>o.filter(x=>k<2?depth(x)==k:depth(x)>1)
+ return `<div class="pc" ${pc(pg)}><h1>${pie(pg)}${P[pg].n}</h1>${P[pg].d?`<p class="about">${P[pg].d}</p>`:''}<div class="tabs"><button class="on">Listă</button><button>Cards</button><button>Hartă</button><button>Teme</button><i></i><button title="Sprint">${i('layers')}${pg=='tur'?'Lansare':'Backlog'}${i('down')}</button></div>${nw}${grp('Poți începe acum',D(0).sort((x,y)=>!!y.u-!!x.u),pg,ph)}${grp('Urmează',D(1),pg,ph)}${grp('Mai târziu',D(2),pg,ph)}${grp('Terminate',a.filter(x=>x.done),pg,ph)}</div>`}
+const nv=(k,ic,t,n,b)=>`<button class="nv ${S.pg==k?'on':''}" data-pg="${k}">${ic}<span>${t}</span>${b?`<small class="bad">${b}</small>`:''}${n?`<small>${n}</small>`:''}</button>`
+const col=(n,c,f)=>`<span style="flex:0 0 auto;color:${c}">${i(n,f?'st':'')}</span>`
+function draw(){const m=document.querySelector('#lap .main'),sc=m?.scrollTop||0,o=T.filter(x=>!x.done),pane=R.open=='lateral'&&S.open!=null
+ lap.classList.toggle('haspane',pane)
+ lap.innerHTML=`<aside class="side"><div class="in"><button class="nv">${col('search','var(--t3)')}<span style="color:var(--t3)">Caută</span></button><div class="gap"></div>${nv('azi',`<svg class="i" viewBox="0 0 24 24" style="color:var(--star);fill:var(--star)">${I.star}</svg>`,'Azi',o.filter(x=>x.day==0).length,o.filter(x=>x.day<0).length)}${nv('zile',col('cal','var(--red)'),'7 zile',o.filter(x=>x.day>0&&x.day<7).length)}${nv('mele',col('user','var(--accent)'),'Ale mele',o.filter(x=>turn(x)?.me).length)}${['Clienți','Personal'].map(a=>`<div class="area">${a}</div>${Object.keys(P).filter(p=>P[p].a==a).map(p=>`<button class="nv pr pc ${S.pg==p?'on':''}" ${pc(p)} data-pg="${p}">${pie(p)}<span>${P[p].n}</span><small>${o.filter(x=>x.p==p).length}</small></button>`).join('')}`).join('')}</div><button class="nv">${col('gear','var(--t3)')}<span>Setări</span></button></aside>
+ <div class="main"><div class="col">${page(S.pg)}</div></div><div class="bar"><button class="add" data-add>${i('plus')}Task</button></div>${pane?`<div class="pane">${card(T[S.open])}</div>`:''}`
+ lap.querySelector('.main').scrollTop=sc;S.anim=0;const go=lap.querySelector('.wrap.go');if(go)setTimeout(()=>go.classList.remove('go'),300)
+ p1.innerHTML=`<div class="top"><button class="ic" aria-label="Meniu">${i('menu')}</button><button class="ic" aria-label="Caută">${i('search')}</button></div><div class="sc"><div class="col">${page(S.ppg,1)}</div></div><button class="fab" aria-label="Task nou">${i('plus')}</button><div class="dock">${[['azi','star','Azi'],['zile','cal','7 zile'],['mele','user','Ale mele'],['tur','layers','Proiect']].map(([k,ic,t])=>`<button class="${S.ppg==k?'on':''}" data-ppg="${k}">${i(ic)}${t}</button>`).join('')}</div>`
+ p2.innerHTML=`<div class="top"><button class="ic" aria-label="Înapoi">${i('back')}</button><div class="acts"><span class="id">${T[S.ptask].id}</span><button class="ic" data-u="${S.ptask}" aria-label="Urgent" aria-pressed="${!!T[S.ptask].u}">${i('bolt',T[S.ptask].u?'bolt':'')}</button><button class="ic" aria-label="Mai multe">${i('dots')}</button></div></div>${card(T[S.ptask],1)}`
+ ctl.innerHTML=[['view','',[['laptop','Laptop'],['telefon','Telefon']]],['theme','',[['dark','Întunecat'],['light','Luminos']]],['open','Task-ul se deschide',[['lista','în listă'],['lateral','în lateral']],'lp']].map(([k,l,a,c=''])=>`<div class="${c}">${l?`<span>${l}</span>`:''}${a.map(([v,t])=>`<button data-set="${k}:${v}" aria-pressed="${R[k]==v}">${t}</button>`).join('')}</div>`).join('')}
+document.addEventListener('click',e=>{const q=s=>e.target.closest(s),ph=q('.ph');let b
+ if(b=q('[data-set]')){const[k,v]=b.dataset.set.split(':');R[k]=v;if(k=='open'&&S.open==null){S.pg='tur';S.open=0}return draw()}
+ if(b=q('[data-ck]')){const x=T[b.dataset.ck];x.done=!x.done;b.classList.toggle('on');return setTimeout(draw,450)}
+ if(b=q('[data-u]')){T[b.dataset.u].u^=1;return draw()}
+ if(q('[aria-label="Înapoi"]')&&real)return history.back()
+ if(b=q('[data-pg]')){S.pg=b.dataset.pg;S.open=null;S.nw=0;draw();return lap.querySelector('.main').scrollTop=0}
+ if(b=q('[data-ppg]')){S.ppg=b.dataset.ppg;return draw()}
+ if(q('[data-add]')){S.nw=1;S.open=null;draw();return nw.focus()}
+ if(q('[data-x]')){S.open=null;return draw()}
+ if(b=q('[data-r]')){const k=+b.dataset.r;if(ph){S.ptask=k;if(real&&!B.classList.contains('tk')){B.classList.add('tk');history.pushState(1,'')}}else{if(b.tagName=='A'&&P[S.pg])S.pg=T[k].p;S.open=S.open==k?null:k;S.anim=1;S.nw=0}draw();if(!ph)lap.querySelector('.main .card')?.scrollIntoView({block:'nearest'});return}
+ if(q('.main')&&!q('.card')&&!q('.tabs')&&(S.open!=null||S.nw)&&R.open=='lista'){S.open=null;S.nw=0;draw()}})
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key=='Escape'){S.open=null;S.nw=0;draw()}if(e.key!='Enter'||e.shiftKey)return
+ if(t.id=='nw'&&t.value.trim()){e.preventDefault();const p=P[S.pg]?S.pg:'hz';T.push({k:T.length,p,id:'H-'+(T.length+11),t:t.value.trim(),day:S.pg=='azi'?0:null,who:'io',need:[],obs:[],cv:[],spr:p=='tur'?'Lansare':''});draw();nw.focus()}
+ if(t.matches('[data-ta]')){e.preventDefault();if(t.value.trim()){T[t.dataset.ta].cv.push(['io','azi','acum',t.value.trim()]);draw()}}
+ if(t.matches('h3')){e.preventDefault();t.blur()}})
+document.addEventListener('focusout',e=>{if(e.target.matches?.('h3')){const c=e.target.closest('[data-card]');if(c)T[c.dataset.card].t=e.target.textContent}})
+draw()
+</script></body></html>

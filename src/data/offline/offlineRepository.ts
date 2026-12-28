@@ -683,6 +683,7 @@ export function createOfflineRepository(remote: Repository, kvReady: Promise<Kv 
     // Doar pentru căutare, la cerere: n-are rost o copie pe disc a tuturor
     // tichetelor închise. Offline, căutarea rămâne pe cele deschise.
     listClosedIssues: () => net(() => remote.listClosedIssues()),
+    countDoneByProject: () => net(() => remote.countDoneByProject()),
     async listOpenIssues() {
       // Ca `listDueIssues`: serverul întâi, iar o golire care a apucat să
       // scrie între timp în bază face răspunsul vechi — atunci baza câștigă.

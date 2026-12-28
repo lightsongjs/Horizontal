@@ -519,6 +519,14 @@ export function createSupabaseRepository(): Repository {
       return ((data ?? []) as IssueRow[]).map((row) => rowToIssue(row, {}))
     },
 
+    async countDoneByProject() {
+      const { data, error } = await db.from('issues').select('project_id').eq('done', true)
+      if (error) throw error
+      const out: Record<string, number> = {}
+      for (const r of (data ?? []) as { project_id: string }[]) out[r.project_id] = (out[r.project_id] ?? 0) + 1
+      return out
+    },
+
     async listOpenIssues() {
       // Fără ordonare pe server: ecranele își fac singure ordinea (proiect,
       // scadență). Dependențele pe bucăți: un `in` cu sute de ID-uri ar lungi

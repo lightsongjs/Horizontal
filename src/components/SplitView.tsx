@@ -68,11 +68,11 @@ export function SplitView({ children, dockMinWidth, resizeKey }: {
   const clampPane = (w: number, total: number) => Math.round(Math.max(PANE_MIN, Math.min(w, total - SPLIT_GAP - minList)))
   // Netras încă: lățimea implicită din CSS (`1fr` / `1.05fr`), ca linia să pornească de unde e panoul.
   const effPane = resizeKey && splitW !== null
-    ? clampPane(paneW ?? ((splitW - SPLIT_GAP) * 1.05) / 2.05, splitW)
+    ? clampPane(paneW ?? defaultPane(), splitW)
     : null
   const roomy = !dockMinWidth || (splitW !== null && (effPane !== null
     ? splitW - SPLIT_GAP - effPane >= dockMinWidth
-    : (splitW - SPLIT_GAP) / 2.05 >= dockMinWidth))
+    : splitW - SPLIT_GAP - defaultPane() >= dockMinWidth))
 
   useEffect(() => {
     if (!wide || !roomy) return
@@ -124,6 +124,17 @@ export function SplitView({ children, dockMinWidth, resizeKey }: {
     else if (r.fp !== fp) remount.current = { id: r.id, fp, gen: isDockedDirty() ? r.gen : r.gen + 1 }
   }
 
+  // Lățimea trasă stă pe <html>, nu pe `.split`: și antetul îi face loc foii
+  // (`--pane-room`), iar el nu e înăuntrul vizualizării.
+  const resizable = !!resizeKey && !!dockedIssueId
+  const rootPane = wide && resizable ? effPane : null
+  useLayoutEffect(() => {
+    if (rootPane === null) return
+    const root = document.documentElement
+    root.style.setProperty('--pane-w', `${rootPane}px`)
+    return () => { root.style.removeProperty('--pane-w') }
+  }, [rootPane])
+
   if (!wide) return <>{children}</>
 
   const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -135,7 +146,7 @@ export function SplitView({ children, dockMinWidth, resizeKey }: {
     let last = paneW
     const move = (ev: PointerEvent) => {
       const rect = el.getBoundingClientRect()
-      last = clampPane(rect.right - ev.clientX - SPLIT_GAP / 2, rect.width)
+      last = clampPane(rect.right - ev.clientX - PANE_EDGE, rect.width)
       setPaneW(last)
     }
     const up = () => {
@@ -154,7 +165,6 @@ export function SplitView({ children, dockMinWidth, resizeKey }: {
     setPaneW(null)
     if (resizeKey) { try { localStorage.removeItem(resizeKey) } catch { /* doar sesiunea */ } }
   }
-  const resizable = !!resizeKey && !!dockedIssueId
 
   // Panoul apare doar cu un tichet deschis (decizia omului, 2026-10-14): gol,
   // ocupa jumătate din ecran și strângea lista (și banda de valuri) degeaba.
@@ -163,7 +173,6 @@ export function SplitView({ children, dockMinWidth, resizeKey }: {
     <div
       className={`split${dockedIssueId ? ' has-pane' : ''}${resizable ? ' resizable' : ''}`}
       ref={splitRef}
-      style={resizable && effPane !== null ? ({ '--pane-w': `${effPane}px` } as React.CSSProperties) : undefined}
     >
       <div className="split-list">{children}</div>
       {resizable && (
@@ -226,6 +235,10 @@ export function SplitView({ children, dockMinWidth, resizeKey }: {
 /** Panoul nu se îngustează sub atât (formularul are nevoie de el), iar golul dintre coloane e cel din CSS. */
 const PANE_MIN = 460
 const SPLIT_GAP = 22
+/** Distanța foii de marginea ferestrei (`.split-pane`, `right`). */
+const PANE_EDGE = 14
+/** Aceeași formulă ca `--pane-w` din `styles.css`. */
+const defaultPane = () => Math.min(640, Math.max(440, window.innerWidth * 0.36))
 
 /** Câmpurile pe care formularul le copiază la montare (vezi remontarea din `SplitView`). */
 function formPrint(i: Issue): string {

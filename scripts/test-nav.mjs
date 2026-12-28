@@ -247,10 +247,10 @@ try {
   // Cu modul Vim, crearea e `a` (ca în yazi).
   await page.keyboard.press('a')
   await page.waitForTimeout(800)
-  const newFormOpen = await modalOpen()
-  const firstVal = await page.locator('.sheet.on .sh-title-input').first().inputValue().catch(() => null)
-  check('a deschide un tichet nou peste panou', newFormOpen, newFormOpen ? 'formular deschis' : 'nu s-a întâmplat nimic')
-  check('formularul e GOL (tichet nou, nu cel docat)', firstVal === '', `titlu="${firstVal ?? '(niciun input)'}"`)
+  // În „Listă" se scrie direct în listă; panoul rămâne.
+  const aRow = await page.evaluate(() => document.activeElement?.classList.contains('qa-input') ? document.activeElement.value : null)
+  check('a deschide rândul de adăugare din listă, gol', aRow === '', `câmp="${aRow ?? '(fără cursor)'}"`)
+  check('…fără formular peste panou', !(await modalOpen()), 'panoul a rămas')
 
   // ── …dar nu aruncă în tăcere ce ai scris ────────────────────────────────
   // Selectorul e `.sh-title-input`, nu `input`: titlul e un `<textarea>` (se
@@ -278,22 +278,30 @@ try {
     stillThere.includes('MODIFICAT') ? 'formularul murdar e încă pe ecran' : `s-a pierdut: "${stillThere}"`,
   )
 
-  // ── „+ Tichet" din header, cu un tichet docat ───────────────────────────
-  // Același drum, fără tastatură: un formular de ticket NOU n-are id, deci
-  // `ticketId` devine null. Efectul de URL citea asta ca „s-a închis tot" și
-  // dădea `history.back()`, iar `popstate` închidea formularul abia deschis.
+  // ── „+ Task" din header, cu un tichet docat ─────────────────────────────
+  // În „Listă", pe laptop, nu deschide formularul: rândul de adăugare din listă
+  // primește cursorul, iar tichetul deschis în lateral rămâne deschis.
   await page.keyboard.press('Escape')
   await page.waitForTimeout(500)
   await page.locator('.tab', { hasText: /^List/ }).first().click().catch(() => {})
   await page.waitForTimeout(400)
+  const addH = () => page.locator('.qa-row-add').evaluate((el) => el.getBoundingClientRect().height)
+  const addClosed = await addH()
   await page.locator('.list-row').first().click()
   await page.waitForTimeout(700)
   await page.locator('.header-new-btn').click()
+  await page.waitForTimeout(500)
+  const addFocus = await page.evaluate(() => document.activeElement?.classList.contains('qa-input') ?? false)
+  check('„+ Task": rândul din listă se deschide, cu cursorul în el', addClosed === 0 && (await addH()) > 40 && addFocus, `înainte ${addClosed}px, cursor=${addFocus}`)
+  check('„+ Task" lasă tichetul deschis în lateral', (await page.locator('.split-pane:not([hidden])').count()) === 1 && !(await modalOpen()), 'panoul a rămas')
+  const waveNow = await page.locator('.sprint-btn').first().innerText().catch(() => '')
+  await page.keyboard.type('Task scris în listă')
+  await page.keyboard.press('Enter')
   await page.waitForTimeout(900)
-  const hdrOpen = await modalOpen()
-  const hdrVal = await page.locator('.sheet.on .sh-title-input').first().inputValue().catch(() => null)
-  check('„+ Tichet" merge cu un tichet docat', hdrOpen, hdrOpen ? 'formular deschis' : 'totul s-a închis')
-  check('„+ Tichet" deschide un formular GOL', hdrVal === '', `titlu="${hdrVal ?? '(niciun input)'}"`)
+  check('„+ Task": Enter îl pune în lista și sprintul deschise', (await page.locator('.list-row', { hasText: 'Task scris în listă' }).count()) === 1, waveNow)
+  await page.evaluate(() => document.activeElement?.blur())
+  await page.waitForTimeout(200)
+  check('„+ Task": gol și fără cursor, rândul se strânge', (await addH()) === 0, 'strâns')
 
   // ── Reîncărcarea nu are voie să golească ecranul ────────────────────────
   // `refresh()` ridica `loading`, iar `loading` înlocuia tot `<main>` cu „Se
@@ -716,7 +724,7 @@ try {
     await kp.keyboard.press('o')
     await kp.waitForTimeout(250)
     check('Ctrl+F și O nu mai deschid căutarea', !afterF && !(await searchOpen()), `Ctrl+F=${afterF}, O=${await searchOpen()}`)
-    await kp.locator('.qa-input').first().click()
+    await kp.locator('.header-new-btn').first().click()
     await kp.keyboard.type('ceva')
     await kp.keyboard.press('Control+k')
     await kp.waitForTimeout(300)
@@ -793,6 +801,7 @@ try {
   await same.locator('.qa-input').first().fill('Sarcină pentru click în sidebar')
   await same.keyboard.press('Enter')
   await same.waitForTimeout(1200)
+  const rowProj = (await same.locator('.task-row .t-proj').first().textContent().catch(() => null))?.trim() ?? ''
   await same.locator('.task-row').first().click()
   await same.waitForTimeout(1200)
   await same.reload({ waitUntil: 'networkidle' })
@@ -802,7 +811,9 @@ try {
   await same.waitForTimeout(800)
   const closedUrl = new URL(same.url()).pathname
   check('închiderea cardului lasă URL-ul pe listă', closedUrl === '/', `URL=${closedUrl}`)
-  const loadedProj = same.locator('.sidebar-proj-item.on .sidebar-proj-btn').first()
+  // Pe „Azi" se aprinde doar „Azi": proiectul încărcat al sarcinii nu e ecranul.
+  check('un singur rând aprins în sidebar', (await same.locator('.sidebar-proj-item.on').count()) === 0, 'doar „Azi"')
+  const loadedProj = same.locator('.sidebar-proj-item .sidebar-proj-btn', { hasText: rowProj }).first()
   const loadedName = (await loadedProj.locator('.sidebar-proj-name').textContent().catch(() => null))?.trim() ?? null
   check('proiectul sarcinii e încărcat sub listă', loadedName !== null, `proiect=${loadedName}`)
   if (loadedName) {
@@ -1209,7 +1220,7 @@ try {
 
   await openTask()
   const titleBefore = await tel.locator('.edit-sheet .es-title').inputValue()
-  await tel.locator('.edit-sheet .es-more').first().click()
+  await tel.locator('.edit-sheet .es-more:not(.es-close)').first().click()
   await tel.waitForTimeout(300)
   await tel.locator('.fc-sheet .qs-more').click()
   await tel.waitForTimeout(900)
@@ -1234,13 +1245,13 @@ try {
   })
   const pinTitle = 'Sarcină pentru foaia de tichet'
   await openTask()
-  await tel.locator('.edit-sheet .es-more').first().click()
+  await tel.locator('.edit-sheet .es-more:not(.es-close)').first().click()
   await tel.waitForTimeout(300)
   await tel.locator('.fc-sheet .es-pin').click()
   await tel.waitForTimeout(500)
   const pinnedAt = await tel.evaluate((t) => JSON.parse(localStorage.getItem('horizontal:v2')).issues.find((i) => i.title === t)?.pinnedAt, pinTitle)
   check('fixare: piuneza din foaie scrie `pinnedAt`', typeof pinnedAt === 'string', JSON.stringify(pinnedAt))
-  await tel.locator('.edit-sheet .es-more').first().click()
+  await tel.locator('.edit-sheet .es-more:not(.es-close)').first().click()
   await tel.waitForTimeout(300)
   check('…meniul arată starea', (await tel.locator('.fc-sheet .es-pin.on').count()) === 1, 'pornit')
   await tel.keyboard.press('Escape')
@@ -1342,6 +1353,37 @@ try {
   await tel.keyboard.press('Escape')
   await tel.waitForTimeout(400)
 
+  // ── Legăturile din foaia de telefon: se scriu pe loc, fără „Salvează" ──
+  {
+    const lk = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    await lk.goto(BASE, { waitUntil: 'networkidle' })
+    await lk.waitForTimeout(700)
+    const pick = await lk.evaluate(() => {
+      const db = JSON.parse(localStorage.getItem('horizontal:v2'))
+      const a = db.issues.find((i) => !i.done && !(i.deps ?? []).length) ?? db.issues[0]
+      return { a: a.id, n: db.issues.length }
+    })
+    const read = () => lk.evaluate((id) => {
+      const db = JSON.parse(localStorage.getItem('horizontal:v2'))
+      const made = db.issues.find((i) => i.title === 'Legat de pe telefon')
+      return { made: made?.id, deps: db.issues.find((i) => i.id === id)?.deps ?? [], back: made?.deps ?? [], n: db.issues.length }
+    }, pick.a)
+    await lk.goto(`${BASE}/${pick.a}`, { waitUntil: 'networkidle' })
+    await lk.waitForTimeout(1500)
+    const row = (l) => lk.locator('.edit-sheet .lk-row', { has: lk.locator('.lk-l', { hasText: l }) })
+    const add = async (l) => { await row(l).locator('.lk-in').fill('Legat de pe telefon'); await lk.keyboard.press('Enter'); await lk.waitForTimeout(900) }
+    await add('Necesită')
+    const one = await read()
+    check('telefon: „Necesită" creează taskul și îl leagă', !!one.made && one.deps.includes(one.made) && one.n === pick.n + 1, JSON.stringify(one))
+    await add('Blochează')
+    const two = await read()
+    check('telefon: un cerc e refuzat, nu scris', !two.back.includes(pick.a) && two.n === one.n, JSON.stringify(two))
+    await row('Necesită').locator('.lk-x').last().click()
+    await lk.waitForTimeout(900)
+    check('telefon: ✕ scoate legătura', !(await read()).deps.includes(one.made), JSON.stringify(await read()))
+    await lk.close()
+  }
+
   // ── Rândul de fir din foaia de tichet ──────────────────────────────────
   // Conversația stă chiar în foaie, cu „mesaj nou”, iar caseta de răspuns e
   // fixă jos, FĂRĂ focus. Cine așteaptă scrie deasupra ei.
@@ -1378,6 +1420,10 @@ try {
   await openTask()
   check('ciorna răspunsului rămâne după închidere', (await tel.locator('.edit-sheet .thread-textarea').inputValue()) === 'Ciornă păstrată', await tel.locator('.edit-sheet .thread-textarea').inputValue())
   await tel.locator('.edit-sheet .thread-textarea').fill('')
+  // Mesajul stă sub text, proprietăți și legături: citit devine când îl vezi,
+  // iar bara „X așteaptă" te duce la el.
+  await tel.locator('.edit-sheet .turn-t').click()
+  await tel.waitForTimeout(1200)
   await tel.locator('.edit-sheet .turn-x').click()
   await tel.waitForTimeout(200)
   check('✕ ascunde cine așteaptă', (await turn.count()) === 0, 'ascuns')
@@ -1704,7 +1750,7 @@ try {
     const c = await T.center(rowOf('Gest unu'))
     await T.longPress(c.x, c.y)
     await touch.waitForTimeout(400)
-    const group = touch.locator('.list-group-head', { hasText: 'Azi' }).first()
+    const group = touch.locator('.list-group-head', { hasText: 'De făcut' }).first()
     const g = await T.center(group)
     await T.tap(g.x, g.y)
     await touch.waitForTimeout(300)
@@ -2016,7 +2062,7 @@ try {
       const { tap, center } = await touchApi(tp)
       let scope = '.edit-sheet'
       if (full) {
-        const d = await center(tp.locator('.edit-sheet .es-more').first())
+        const d = await center(tp.locator('.edit-sheet .es-more:not(.es-close)').first())
         await tap(d.x, d.y)
         await tp.waitForTimeout(400)
         const m = await center(tp.locator('.fc-sheet .qs-more'))
@@ -2096,7 +2142,7 @@ try {
       const { tap, center } = await touchApi(tp)
       let scope = '.edit-sheet'
       if (full) {
-        const d = await center(tp.locator('.edit-sheet .es-more').first())
+        const d = await center(tp.locator('.edit-sheet .es-more:not(.es-close)').first())
         await tap(d.x, d.y)
         await tp.waitForTimeout(400)
         const m = await center(tp.locator('.fc-sheet .qs-more'))
@@ -2317,7 +2363,7 @@ try {
     const before = new URL(mv.url()).pathname
     check('mutare: foaia de tichet deschisă pe ID-ul vechi', /^\/EX-\d+$/.test(before), `URL=${before}`)
     const depth = await mv.evaluate(() => history.length)
-    await mv.locator('.edit-sheet .es-more').first().click()
+    await mv.locator('.edit-sheet .es-more:not(.es-close)').first().click()
     await mv.waitForTimeout(300)
     await mv.locator('.fc-sheet .es-move').click()
     await mv.waitForTimeout(400)
@@ -2333,7 +2379,7 @@ try {
     check('mutare: confirmarea spune unde și cu ce număr', toast.includes('Mutat în „Apologetica" ca APO-01.'), JSON.stringify(toast))
 
     // „…" → formularul complet, apoi înapoi în Exemplu din meniul de lângă ID.
-    await mv.locator('.edit-sheet .es-more').first().click()
+    await mv.locator('.edit-sheet .es-more:not(.es-close)').first().click()
     await mv.waitForTimeout(300)
     await mv.locator('.fc-sheet .qs-more').click()
     await mv.waitForTimeout(700)

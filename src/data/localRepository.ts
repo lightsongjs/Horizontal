@@ -638,6 +638,12 @@ export function createLocalRepository(): Repository {
       return clone(load().issues.filter((i) => i.done))
     },
 
+    async countDoneByProject() {
+      const out: Record<string, number> = {}
+      for (const i of load().issues) if (i.done) out[i.projectId] = (out[i.projectId] ?? 0) + 1
+      return out
+    },
+
     async listOpenIssues() {
       return clone(load().issues.filter((i) => !i.done))
     },

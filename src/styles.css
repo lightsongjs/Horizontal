@@ -6,20 +6,20 @@
   /* „Senin" (design/redesign/index.html, direcția A, 2026-10-14): alb curat,
      un albastru, culoarea proiectului pe bifă. Ierarhia rămâne prin salt
      tonal și umbră, nu prin chenare. Tema închisă aici, cea deschisă mai jos. */
-  --bg: #1B1C21;
-  --surface: #222329;
-  --surface-2: #26272E;
+  --bg: #1D1E22;
+  --surface: #292B31;
+  --surface-2: #2C2E35;
   /* Al treilea ton: jetoane, piste, fundal de câmp — pus PE un card. */
-  --surface-3: #30323A;
-  --line: #2E2F37;
+  --surface-3: #363941;
+  --line: #33353C;
   --border-strong: #444651;
-  --line-soft: #292A31;
+  --line-soft: #2D2F36;
   --txt: #F1F0ED;
-  --txt-dim: #B9B8BD;
-  --txt-faint: #9B9BA4;
-  --accent: #8FB0FF;
-  --accent-2: #A6C0FF;
-  --accent-soft: rgba(143,176,255,0.15);
+  --txt-dim: #B4B4BB;
+  --txt-faint: #989AA4;
+  --accent: #6FA0FF;
+  --accent-2: #8DB4FF;
+  --accent-soft: rgba(111,160,255,0.16);
   --done: #3DBF85;
   --done-soft: rgba(61,191,133,0.14);
   --blocked: #FF8A8A;
@@ -30,7 +30,7 @@
   --urgent-soft: rgba(255,160,92,0.15);
   --active: #FFC53D;
   --active-soft: rgba(255,197,61,0.13);
-  --star: #FFC53D;
+  --star: #FFC93D;
   /* Trei raze după rol: card / tichet-rând-câmp / buton-jeton. */
   --r: 20px;
   --r-m: 12px;
@@ -48,10 +48,10 @@
   /* Textul care stă PE accent (sau pe o culoare semantică). Fundalul paginii,
      nu alb: #FAFAF9 pe #818CF8 dă 2,98:1, iar #0B0B0E pe #818CF8 dă ~8:1.
      Pe tema deschisă --bg e oricum cvasi-alb, deci merge în ambele. */
-  --on-accent: #15161A;
+  --on-accent: #10131A;
   /* „Liniște" (design/elegant): bara laterală, rândul ales, culoarea proiectului. */
-  --side: #15161A;
-  --sel: #2C3040;
+  --side: #17181B;
+  --sel: #2E3138;
   /* Aliasuri pentru jetoane pe care CSS-ul le cerea fără ca ele să existe. */
   --card: var(--surface);
   --card-hi: var(--surface-2);
@@ -143,21 +143,21 @@ svg {
 /* LIGHT THEME */
 [data-theme='light'] {
   --bg: #FFFFFF;
-  --field-bg: #F5F4F1;
+  --field-bg: #F3F4F6;
   --surface: #FFFFFF;
-  --surface-2: #F5F4F1;
-  --surface-3: #ECEAE5;
-  --line: #E8E6E1;
-  --line-soft: #EFEDE9;
+  --surface-2: #F3F4F6;
+  --surface-3: #E9EBEF;
+  --line: #E6E7EB;
+  --line-soft: #EDEEF1;
   --txt: #1D1E22;
   --txt-dim: #55565E;
   --txt-faint: #696A73;
-  --accent: #2B5BD7;
-  --accent-2: #1F4BBF;
+  --accent: #2368DC;
+  --accent-2: #1C57BC;
   --accent-soft: #E8EEFC;
   --on-accent: #FFFFFF;
-  --side: #F5F4F1;
-  --sel: #E8EEFC;
+  --side: #F5F6F8;
+  --sel: #E3E6EB;
   --done: #1F9D60;
   --done-soft: rgba(31,157,96,0.10);
   --blocked: #C62F3B;
@@ -652,6 +652,7 @@ main {
 .list-check:hover .ck:not(.on) { background: color-mix(in srgb, var(--pc, var(--txt-faint)) 12%, transparent); }
 .ck.on { background: var(--pc, var(--done)); box-shadow: none; }
 .list-row.done .list-check { color: var(--done); }
+.tk > .ck { position: absolute; top: 12px; left: 13px; }
 .tk > .check {
   position: absolute;
   top: 11px;
@@ -3342,13 +3343,11 @@ background: var(--accent-soft);
 }
 /* Hide back button and logo — sidebar handles navigation; steaua lui
    „Azi" rămâne, e semnul listei. */
-:where(html:not([data-narrow])) .back,
-:where(html:not([data-narrow])) header .logo:not(.star) {
+:where(html:not([data-narrow])) .back {
   display: none;
 }
 :where(html:not([data-narrow])) header .htxt { order: 0; flex: 1 1 auto; padding: 0; }
 :where(html:not([data-narrow])) header .htxt .crumb { padding-left: 0; }
-:where(html:not([data-narrow])) header:has(.logo.star) .htxt .crumb { padding-left: 42px; }
 
 /* ── MAIN CONTENT ───────────────────────────── */
 :where(html:not([data-narrow])) main {
@@ -3560,24 +3559,10 @@ background: var(--accent-soft);
   flex: 1;
   min-height: 0;
 }
-/* Listele inteligente nu trec prin `.view`, deci nici prin padding-ul lui. */
-:where(html[data-wide]) main:has(.split) > .split {
-  padding: 0 0 0 24px;
-}
 
-:where(html[data-wide]) .split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 22px;
-  align-items: stretch;
-}
-:where(html[data-wide]) .split.has-pane {
-  grid-template-columns: minmax(340px, 1fr) minmax(440px, 40%);
-}
 :where(html[data-wide]) .split-pane[hidden] { display: none; }
 /* Panoul tras de mână (`resizeKey` pe SplitView): lățimea lui vine din `--pane-w`. */
 :where(html[data-wide]) .split.resizable { position: relative; }
-:where(html[data-wide]) .split.resizable.has-pane { grid-template-columns: minmax(340px, 1fr) var(--pane-w); }
 :where(html[data-wide]) .split-resize {
   position: absolute; top: 0; bottom: 0; z-index: 5;
   right: calc(var(--pane-w) + 6px); width: 10px;
@@ -8461,10 +8446,10 @@ html[data-pane] .sheet:has(.form-cols) .sh-header { background: var(--bg); }
    ceva: al cui e rândul (inelul) și în ce proiect ești (banda din antet).
    Din `--pc` (culoarea aleasă de om) se deduc inelul și banda, ca orice
    culoare să se citească pe ambele teme. */
-.ck, .day-line i {
+.ck {
   --ring: color-mix(in oklab, var(--pc, var(--txt-faint)) 75%, #fff);
 }
-[data-theme='light'] :is(.ck, .day-line i) { --ring: color-mix(in oklab, var(--pc, var(--txt-faint)) 82%, #1D1E22); }
+[data-theme='light'] .ck { --ring: color-mix(in oklab, var(--pc, var(--txt-faint)) 82%, #1D1E22); }
 .ck { width: 18px; height: 18px; box-shadow: inset 0 0 0 2px var(--ring); }
 .ck.on { background: var(--ring); color: var(--bg); box-shadow: none; }
 .list-check:hover .ck:not(.on) { background: color-mix(in srgb, var(--ring) 16%, transparent); }
@@ -8492,19 +8477,11 @@ html[data-pane] .sheet:has(.form-cols) .sh-header { background: var(--bg); }
 
 /* antetul: un rând; pe proiect, banda în culoarea lui */
 header { position: relative; }
-header.band {
-  background: color-mix(in oklab, var(--pc, var(--surface-3)) 38%, #1B1C21);
-}
-[data-theme='light'] header.band { background: color-mix(in oklab, var(--pc, var(--surface-3)) 16%, #fff); }
-header.band :is(.crumb, .header-info-btn, .header-refresh-btn, .header-search-btn, .header-settings-btn, .header-sidebar-btn, .header-drawer-btn, .sync-status) { color: var(--txt); }
-.day-line { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; display: flex; background: var(--line); order: 99; }
-.day-line i { height: 100%; background: var(--ring); }
 .header-new-btn { align-items: center; gap: 5px; height: 34px; padding: 0 14px 0 10px; background: var(--accent); color: var(--on-accent); font-weight: 620; }
 .header-new-btn:hover { background: var(--accent-2); }
 
 /* laptop */
 :where(html:not([data-narrow])) header { min-height: 56px; padding: 8px 20px 8px 24px; row-gap: 0; flex-wrap: nowrap; }
-:where(html:not([data-narrow])) header .logo.star { display: none; }
 :where(html:not([data-narrow])) header .htxt { display: flex; align-items: baseline; gap: 14px; }
 :where(html:not([data-narrow])) header .hd-title { flex: 0 0 auto; max-width: 70%; }
 :where(html:not([data-narrow])) header:has(.logo.star) .htxt .crumb,
@@ -8562,13 +8539,8 @@ header.band :is(.crumb, .header-info-btn, .header-refresh-btn, .header-search-bt
 /* ═══ „LINIȘTE" — STRUCTURA (28 dec. 2026) ═══════════════════════════════
    Machetele: design/elegant (antet, bară) și design/tichet (tichetul). */
 
-/* antetul proiectului: numele, sprintul, vederile, „⋯", „+ Sarcină" */
 #hd-nav:empty, #hd-tools:empty { display: none; }
 #hd-tools { display: flex; flex: none; }
-:where(html:not([data-narrow])) header.band .hd-title { max-width: 100%; }
-:where(html:not([data-narrow])) header.band .htxt { flex: 0 1 auto; max-width: 36%; }
-:where(html:not([data-narrow])) header.band #hd-nav { flex: 1 1 0; min-width: 0; }
-:where(html:not([data-narrow])) header.band .tabs { min-width: max-content; }
 header .tabs { position: static; flex: 1; align-items: center; gap: 4px; margin: 0; padding: 0; background: none; min-width: 0; }
 header .tabs-sprint { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 header .tabs-sprint:not(:empty) { margin-right: 8px; }
@@ -8597,7 +8569,6 @@ header { z-index: 25; }
 :where(html:not([data-narrow])) #app.sidebar-collapsed header :is(.header-search-btn, .header-info-btn, .header-refresh-btn),
 :where(html[data-pane]) header :is(.header-search-btn, .header-refresh-btn) { display: inline-flex; }
 :where(html:not([data-narrow])) header .header-sidebar-btn { margin-left: -8px; }
-:where(html:not([data-narrow])) main:has(.split) > .view { padding: 0 0 0 24px; }
 :where(html[data-wide]) .split-list { padding-top: 8px; }
 :where(html:not([data-narrow])) .view > .split .list-group-head { padding: 12px 10px 4px; min-height: 36px; }
 
@@ -8612,7 +8583,7 @@ header { z-index: 25; }
 :where(html:not([data-narrow])) .sidebar-proj-item { min-height: 34px; border-radius: var(--r-s); }
 :where(html:not([data-narrow])) .sidebar-drag-handle { position: absolute; left: -7px; padding: 7px 0; z-index: 1; }
 :where(html:not([data-narrow])) .sidebar-proj-btn { padding-left: 10px; font-weight: 490; gap: 10px; }
-:where(html:not([data-narrow])) .sidebar-proj-btn > :first-child:not(.sidebar-proj-name) { flex: none; width: 18px; display: inline-grid; place-items: center; }
+:where(html:not([data-narrow])) .sidebar-proj-btn > :first-child:not(.sidebar-proj-name, .pie) { flex: none; width: 18px; display: inline-grid; place-items: center; }
 :where(html:not([data-narrow])) .sidebar-proj-dot { width: 8px !important; height: 8px; margin: 0 5px; }
 :where(html:not([data-narrow])) .sidebar-seg { background: none; padding: 0 8px; margin: 0 0 4px; gap: 12px; }
 :where(html:not([data-narrow])) .sidebar-seg button { flex: none; font-size: calc(12.5px * var(--text-scale)); color: var(--txt-faint); }
@@ -8623,12 +8594,9 @@ header { z-index: 25; }
 .sidebar-more-who { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px 8px; font-size: calc(12.5px * var(--text-scale)); color: var(--txt-faint); white-space: nowrap; }
 
 /* ── tichetul ── */
-.sh-header, .es-band { --band: color-mix(in oklab, var(--pc, var(--surface-3)) 38%, #1B1C21); }
 .sh-header {
   gap: 2px 4px; padding: 8px 8px 14px 22px; align-items: center;
 }
-[data-theme='light'] :is(.sh-header, .es-band) { --band: color-mix(in oklab, var(--pc, var(--surface-3)) 16%, #fff); }
-.sh-header, :where(html[data-wide]) .split-pane .sh-header, html[data-pane] .sheet:has(.form-cols) .sh-header { background: var(--band); }
 :where(html[data-wide]) .split-pane .sh-header { padding-left: 22px; padding-right: 8px; }
 .sh-header > .sh-id { margin-right: 0; padding: 0; color: color-mix(in srgb, var(--txt) 72%, transparent); }
 .sh-gap { flex: 1; order: 1; }
@@ -8753,9 +8721,6 @@ header { z-index: 25; }
 :where(html:not([data-narrow])) .sheet:has(.form-cols) .origin-foot { margin: 0; padding: 8px 32px 12px; }
 
 /* telefon */
-:where(html[data-narrow]) header.band { flex-wrap: wrap; row-gap: 0; padding-bottom: 4px; }
-:where(html[data-narrow]) header.band .htxt { flex: 1 1 0; }
-:where(html[data-narrow]) header:not(.band) #hd-nav { display: none; }
 :where(html[data-narrow]) #hd-nav { order: 20; flex: 1 0 100%; min-width: 0; }
 :where(html[data-narrow]) header .tabs { overflow-x: auto; scrollbar-width: none; min-height: 42px; }
 :where(html[data-narrow]) header .header-info-btn { display: none; }
@@ -8770,7 +8735,7 @@ header { z-index: 25; }
 .edit-sheet.kb-sheet { height: calc(var(--vvh, 100dvh) - env(safe-area-inset-top) - 8px); max-height: none; padding: 0; overflow: hidden; }
 .edit-sheet .kb-grab { position: absolute; top: 0; left: 0; right: 0; margin: 0; height: 18px; background: none; }
 .edit-sheet .kb-grab::before { height: 4px; border-radius: var(--r-s); background: color-mix(in srgb, var(--txt) 28%, transparent) !important; }
-.es-band { flex: none; padding: 14px 6px 12px 16px; background: var(--band); }
+.es-band { flex: none; padding: 4px 6px 4px 6px; }
 .es-meta { margin: 0; gap: 0; justify-content: flex-start; position: static; color: color-mix(in srgb, var(--txt) 72%, transparent); }
 .es-meta > span:first-child { flex: 1; }
 .es-more, .es-bolt { width: 44px; height: 40px; flex: none; display: grid; place-items: center; border-radius: var(--r-s); background: none; color: var(--txt); }
@@ -8798,3 +8763,218 @@ header { z-index: 25; }
 .edit-sheet .sh-foot { padding: 0 10px calc(10px + env(safe-area-inset-bottom)); }
 /* până vine editorul, descrierea se vede întreagă, nu 4 rânduri tăiate */
 .edit-sheet .es-desc > .md-fallback { field-sizing: content; flex: none; height: auto; }
+
+/* ═══ PAGINA ȘI FOAIA (28 dec. 2026) ═════════════════════════════════════
+   Macheta: design/things (după Things 3), aprobată de om. Titlul stă pe
+   pagină, nu într-o bandă; culoarea proiectului e doar pe cerculețul de
+   progres, pe titlurile grupurilor și pe bifa făcută; restul e text și aer.
+   Tichetul e o foaie ridicată, în dreapta, pe toată înălțimea. */
+:root {
+  --box: #6B6D77;
+  /* Coloana de citit, comună antetului și listelor, ca titlul și rândurile
+     să cadă pe aceeași verticală. */
+  --col: 760px;
+  --pane-w: clamp(440px, 36vw, 640px);
+  --pane-room: 0px;
+}
+[data-theme='light'] { --box: #A9ABB4; }
+.pie, .list-group, .ck, .thread { --ink: color-mix(in srgb, var(--pc, var(--txt)), #fff 22%); }
+[data-theme='light'] :is(.pie, .list-group, .ck, .thread) { --ink: color-mix(in srgb, var(--pc, var(--txt)), #000 24%); }
+
+.pie {
+  width: 15px; height: 15px; flex: none; display: inline-block; border-radius: 50%; border: 1.6px solid var(--ink); padding: 2px;
+  background: conic-gradient(var(--ink) calc(var(--v) * 1%), transparent 0) content-box;
+}
+.pie.big { width: 25px; height: 25px; border-width: 2.6px; padding: 3px; }
+
+/* bifa: pătrat mic, gri; culoarea vine când o atingi sau e făcută */
+.ck, .sel-mark { border-radius: 5px; }
+.ck { width: 17px; height: 17px; box-shadow: inset 0 0 0 1.6px var(--box); }
+.ck.on { background: var(--ink); box-shadow: none; }
+.list-check:hover .ck:not(.on) { background: none; box-shadow: inset 0 0 0 1.6px var(--ink); }
+.list-row.waits .ck:not(.on) { border: 1.6px dashed var(--box); }
+
+/* ── antetul paginii ── */
+header .logo { width: auto; height: auto; }
+header .logo.today { color: var(--star); }
+header .logo.today svg { fill: currentColor; }
+header .logo.list { color: var(--blocked); }
+header .logo.people { color: var(--accent); }
+.hd-acts { display: flex; align-items: center; gap: 4px; }
+header .tabs { flex: 0 1 auto; gap: 4px; }
+header .tab { height: 28px; padding: 0 11px; border-radius: 14px; font-weight: 540; color: var(--txt-faint); }
+header .tab.on { background: var(--surface-3); color: var(--txt); font-weight: 560; }
+header .tab.on::after { display: none; }
+header .tabs-sprint:not(:empty) { margin: 0 0 0 6px; padding-left: 8px; box-shadow: -1px 0 0 var(--line); }
+.sprint-btn { height: 28px; padding: 0 8px; border-radius: 14px; background: none; color: var(--txt-faint); font-weight: 540; }
+.sprint-btn:hover, .sprint-btn.open { color: var(--txt); }
+
+:where(html:not([data-narrow])) .app-body { position: relative; --gut: max(46px, (100% - var(--pane-room) - var(--col)) / 2); }
+/* Cards, Hartă, Teme: pornesc de pe verticala titlului și se întind la dreapta */
+:where(html:not([data-narrow])) main:not(:has(.split)) > .view { padding-left: var(--gut); padding-top: 18px; }
+:where(html[data-wide]:not([data-pane])) .app-body:has(.split.has-pane) { --pane-room: calc(var(--pane-w) + 14px); }
+:where(html:not([data-narrow])) header {
+  display: block; padding: 34px calc(var(--gut) + var(--pane-room)) 0 var(--gut); min-height: 0;
+}
+:where(html:not([data-narrow])) header .htxt { display: block; max-width: none; }
+:where(html:not([data-narrow])) header .hd-title { max-width: none; gap: 12px; }
+:where(html:not([data-narrow])) header .logo { display: flex; }
+:where(html:not([data-narrow])) .htxt h1 { font-size: calc(27px * var(--text-scale)); line-height: 1.26; font-weight: 700; letter-spacing: -.018em; }
+:where(html:not([data-narrow])) header .htxt .crumb { margin-top: 5px; font-size: calc(15px * var(--text-scale)); line-height: 1.4; color: var(--txt-dim); }
+header .htxt .crumb:empty { display: none; }
+:where(html:not([data-narrow])) #hd-nav { margin: 12px 0 0 -11px; }
+:where(html:not([data-narrow])) .hd-acts { position: absolute; top: 16px; right: calc(20px + var(--pane-room)); }
+:where(html:not([data-narrow])) header .header-sidebar-btn { position: absolute; top: 16px; left: 8px; margin: 0; }
+:where(html:not([data-narrow])) header .header-new-btn { margin-left: 4px; border-radius: 9px; }
+
+/* ── lista ── */
+.list-group { margin-bottom: 0; }
+:where(html:not([data-narrow])) main:has(.split) > .view:not(.split) { padding: 0; }
+:where(html:not([data-narrow])) main > .split { padding: 0 var(--pane-room) 0 0; }
+:where(html[data-wide]) .split { display: block; position: relative; min-height: 0; padding-right: var(--pane-room); container-type: inline-size; }
+:where(html[data-wide]) .split-list { height: 100%; padding: 0 0 80px; scrollbar-gutter: stable both-edges; scrollbar-width: thin; }
+:where(html[data-wide]) .split .split-list > .panel:not(.wg-panel),
+:where(html[data-wide]) .split:not(.has-pane) > .split-list > .panel:not(.wg-panel),
+:where(html[data-wide]) .split.has-pane > .split-list > .panel:not(.wg-panel) {
+  width: min(calc(var(--col) + 20px), calc(100cqw - 72px)); max-width: none; margin: 0 auto; padding: 0;
+}
+.list-group-head, :where(html:not([data-narrow])) .smart-list .list-group-head, :where(html:not([data-narrow])) .view > .split .list-group-head {
+  margin: 24px 10px 4px; padding: 0 0 6px; min-height: 0; border-bottom: 1px solid var(--line); align-items: baseline;
+}
+.list-group-label { font-size: calc(15px * var(--text-scale)); font-weight: 660; color: var(--ink); }
+.smart-list .list-group { --pc: var(--txt); --ink: var(--gc, var(--txt)); }
+.list-group-num, .list-group-count, .list-group-date { order: 2; font-family: var(--display); font-size: calc(13px * var(--text-scale)); font-weight: 450; color: var(--txt-faint); background: none; padding: 0; width: auto; min-width: 0; }
+.list-group-head .group-act { order: 3; margin-left: auto; }
+:where(html:not([data-narrow])) .list-row { min-height: 36px; padding: 4px 10px; gap: 11px; }
+.list-row.docked:not(.selected) .list-title { font-weight: inherit; }
+:where(html:not([data-narrow])) .list-row > .list-title { flex: 0 1 auto; min-width: 0; }
+.list-title.fresh, .list-row.docked .list-title.fresh { font-weight: 640 !important; }
+.list-row > :is(.t-tail, .row-tail) { flex: 1 0 auto; display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin: 0 0 0 -3px; min-width: 0; }
+.row-tail .row-wait { max-width: 240px; }
+.task-row .t-proj, :where(html:not([data-narrow])) .task-row .t-proj { width: auto; min-width: 0; max-width: 170px; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(13px * var(--text-scale)); font-weight: 440; color: var(--txt-faint); }
+.t-note { color: var(--txt-faint); }
+.t-tail > .t-when, .row-tail > .row-gap { margin-left: auto; }
+.row-gap { flex: 1; }
+.t-tail > .row-pin { order: 5; }
+.t-tail > .t-when { order: 6; min-width: 0 !important; }
+.t-when .t-time, .t-when .t-day { font-weight: 450; color: var(--txt-faint); font-variant-numeric: tabular-nums; }
+.t-when .t-time.missed { color: var(--blocked); font-weight: 600; }
+.row-from { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: calc(9.5px * var(--text-scale)); font-weight: 680; }
+.row-today { flex: none; display: inline-flex; margin-right: -4px; color: var(--star); }
+.row-today svg { fill: currentColor; }
+.list-row .due-chip { flex: none; background: var(--surface-3); color: var(--txt-dim); border-radius: 5px; padding: 0 7px; line-height: 20px; font-size: calc(12.5px * var(--text-scale)); font-weight: 560; }
+.list-row > .due-chip.late { background: var(--blocked-soft); color: var(--blocked); }
+.row-tail .due-chip { background: none; padding: 0; color: var(--txt-faint); font-weight: 450; }
+.row-tail .due-chip .dc-date { display: none; }
+:where(html:not([data-narrow])) .list-row .row-tail .list-id { font-family: var(--display); font-size: calc(12.5px * var(--text-scale)); font-variant-numeric: tabular-nums; }
+.day-empty { padding: 4px 10px; color: var(--txt-faint); }
+
+/* rândul de adăugare: strâns până îl ceri */
+.qa-row-add { margin: 0 -12px; padding: 0 22px; height: 0; overflow: hidden; opacity: 0; border-radius: var(--r-m); background: var(--surface); }
+.qa-row-add.open, .qa-row-add.open.focus { height: auto; overflow: visible; opacity: 1; margin-top: 14px; padding: 13px 22px; background: var(--surface); box-shadow: var(--paper-sh); }
+.qa-row-add .qa-row { gap: 11px; }
+.qa-row-add :is(.qa-mirror, .qa-input) { font-size: calc(16px * var(--text-scale)); }
+.qa-row-add .qa-meta { border-top: 0; padding: 0 0 0 28px; }
+.qa-row-add .qa-desc-row { padding-left: 28px; }
+
+/* ── foaia din dreapta ── */
+:root { --paper-sh: 0 1px 2px rgba(0,0,0,.35), 0 10px 34px rgba(0,0,0,.38); }
+[data-theme='light'] { --paper-sh: 0 0 0 1px rgba(20,22,30,.06), 0 2px 4px rgba(20,22,30,.06), 0 12px 34px rgba(20,22,30,.13); }
+:where(html[data-wide]:not([data-pane])) .split-pane {
+  position: fixed; top: 14px; right: 14px; bottom: 14px; width: var(--pane-w); z-index: 26;
+  background: var(--surface); border-radius: var(--r-m); box-shadow: var(--paper-sh);
+}
+:where(html[data-wide]) .split-resize { right: calc(var(--pane-w) + 9px); }
+.sh-header { background: none; padding: 10px 10px 6px 18px; }
+:where(html[data-wide]) .split-pane .sh-header { background: none; padding: 10px 10px 6px 22px; }
+.sh-header > .sh-bolt { order: 2; align-self: center; height: 34px; }
+.sh-header > .sh-id { font-family: var(--display); font-size: calc(12.5px * var(--text-scale)); font-weight: 450; color: var(--txt-faint); font-variant-numeric: tabular-nums; }
+.sh-header > .sh-save { order: 1; margin-right: 6px; }
+.sh-header :is(.sh-ib, .sh-close) { color: var(--txt-faint); }
+.sh-header > .sh-check { margin-right: 6px; }
+.sh-header > .sh-check .ck, .es-check .ck { width: 19px; height: 19px; border-radius: 6px; }
+:where(html[data-wide]) .split-pane .if-body { padding: 0 22px 14px; }
+.if-body .fc-row { margin: 10px -8px 0; }
+.if-body .fc-chip { height: 30px; font-size: calc(14px * var(--text-scale)); font-weight: 520; }
+.lk { margin-top: 8px; }
+.lk-row { grid-template-columns: 84px minmax(0, 1fr); }
+.thread-avatar, .turn-av { background: var(--ink, var(--box)); color: var(--bg); }
+[data-theme='light'] :is(.thread-avatar, .turn-av) { background: var(--ink, var(--box)); color: #fff; }
+.sh-foot .thread-compose, .sheet .sh-foot .thread-compose.open { background: color-mix(in srgb, var(--txt) 6%, var(--surface)); }
+.turn { background: color-mix(in srgb, var(--accent) 17%, var(--surface)); }
+
+/* ── bara laterală ── */
+.sidebar-nav-icon.today, .dr-row-ico .today { color: var(--star); opacity: 1; }
+.sidebar-nav-icon.today svg, .dr-row-ico .today svg { fill: currentColor; }
+.sidebar-nav-icon.list, .dr-row-ico .list { color: var(--blocked); opacity: 1; }
+.sidebar-nav-icon.people, .dr-row-ico .people { color: var(--accent); opacity: 1; }
+.dr-row-ico :is(.list, .people) { display: inline-flex; }
+:where(html:not([data-narrow])) .sidebar-nav-item, :where(html:not([data-narrow])) .sidebar-proj-item { min-height: 32px; border-radius: 7px; }
+:where(html:not([data-narrow])) .sidebar-section-label { font-size: calc(14px * var(--text-scale)); font-weight: 650; color: var(--txt); padding-top: 18px; }
+
+/* ── telefon ── */
+:where(html[data-narrow]) .hd-acts { display: contents; }
+:where(html[data-narrow]) header { flex-wrap: wrap; min-height: 0; padding: 6px 10px 0; gap: 0; }
+:where(html[data-narrow]) header .header-drawer-btn { margin-right: auto; }
+:where(html[data-narrow]) .htxt { order: 10; flex: 1 0 100%; display: block; padding: 0 10px; }
+:where(html[data-narrow]) .hd-title { gap: 11px; }
+:where(html[data-narrow]) header .logo { display: flex; }
+:where(html[data-narrow]) .htxt h1 { font-size: calc(26px * var(--text-scale)); font-weight: 700; line-height: 1.3; }
+:where(html[data-narrow]) header .htxt .crumb { display: block; padding: 0; margin: 2px 0 0; font-size: calc(15px * var(--text-scale)); font-weight: 400; color: var(--txt-dim); }
+:where(html[data-narrow]) header:not(.proj) #hd-nav { display: none; }
+:where(html[data-narrow]) header .tabs { margin: 0 -10px; padding: 0 10px; gap: 0; }
+:where(html[data-narrow]) header .tab { height: 34px; border-radius: 17px; }
+:where(html[data-narrow]) .sprint-btn { height: 34px; }
+/* derulat: titlul urcă mic pe rândul butoanelor, locul e al listei */
+:where(html[data-narrow]) header.small .htxt { order: 0; flex: 1 1 0; padding: 0 4px; }
+:where(html[data-narrow]) header.small .header-drawer-btn { margin-right: 0; }
+:where(html[data-narrow]) header.small .htxt h1 { font-size: calc(17px * var(--text-scale)); }
+:where(html[data-narrow]) header.small :is(.htxt .crumb, #hd-nav, .logo) { display: none; }
+:where(html[data-narrow]) .list-group-head, :where(html[data-narrow]) .smart-list .list-group-head { margin: 18px 10px 4px; }
+:where(html[data-narrow]) .list-row .ck { width: 20px; height: 20px; border-radius: 6px; }
+:where(html[data-narrow]) .list-row > :is(.t-tail, .row-tail) { max-width: none; flex: 0 0 auto; margin-left: auto; }
+:where(html[data-narrow]) .row-gap { display: none; }
+/* proiectul, sub titlu */
+:where(html[data-narrow]) .task-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 11px; row-gap: 0; padding: 6px 10px; align-items: center; }
+:where(html[data-narrow]) .task-row > .list-check { grid-row: 1 / span 2; min-height: 0; align-self: center; }
+:where(html[data-narrow]) .task-row > .list-title { grid-column: 2; }
+:where(html[data-narrow]) .task-row > .t-sub { grid-column: 2; grid-row: 2; font-size: calc(13px * var(--text-scale)); line-height: 1.3; color: var(--txt-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+:where(html[data-narrow]) .task-row > .t-tail { grid-column: 3; grid-row: 1 / span 2; min-height: 0; }
+:where(html:not([data-narrow])) .t-sub { display: none; }
+
+/* tichetul pe telefon: o pagină întreagă, cu „înapoi” */
+.edit-sheet.kb-sheet { background: var(--bg); border-radius: 0; height: var(--vvh, 100dvh); padding-top: env(safe-area-inset-top); --surface: var(--bg); }
+.edit-sheet .kb-grab::before { display: none; }
+.edit-sheet .kb-grab { left: 60px; right: 130px; height: 44px; z-index: 1; }
+.es-meta { align-items: center; }
+.es-meta > span:first-child { flex: none; }
+.es-meta > .es-id { flex: 1; text-align: right; padding-right: 4px; font-family: var(--display); font-size: calc(12.5px * var(--text-scale)); color: var(--txt-faint); font-variant-numeric: tabular-nums; }
+.es-more, .es-bolt { width: 44px; height: 44px; color: var(--txt-faint); }
+.es-head { padding: 0 12px 0 10px; }
+.edit-sheet .es-title-wrap :is(.es-title, .es-title-mirror) { font-size: calc(20px * var(--text-scale)); font-weight: 640; line-height: 1.3; }
+.edit-sheet .qs-form { padding: 4px 20px 12px; }
+.edit-sheet .qs-bar { margin: 8px -8px 0; }
+.edit-sheet .sh-foot .thread-compose { background: color-mix(in srgb, var(--txt) 6%, var(--bg)); }
+.lk-found { margin: 2px 0 6px; border-radius: var(--r-s); background: var(--surface-2); overflow: hidden; }
+.lk-found :is(.dep-dd-item, .dep-dd-create) { width: 100%; min-height: 42px; text-align: left; }
+.sidebar-proj-btn > .pie { margin: 0 1.5px; }
+
+/* 7 zile: ziua mare, zilele goale stinse și fără linie */
+.day-n { font-size: calc(25px * var(--text-scale)); font-weight: 680; line-height: 1; letter-spacing: -.02em; color: var(--txt); font-variant-numeric: tabular-nums; }
+.list-group.day :is(.list-group-num, .list-group-date) { display: none; }
+.list-group.day.none .list-group-head { border-bottom-color: transparent; margin-bottom: 0; padding-bottom: 0; }
+.list-group.day.none :is(.day-n, .list-group-label) { color: var(--txt-faint); font-weight: 500; }
+.list-group.day.none .day-empty { display: none; }
+.smart-list > .push-cta { margin-top: 16px; }
+:where(html:not([data-narrow])) .inbox-pad { padding-top: 14px !important; }
+:where(html:not([data-narrow])) .inbox-pad .inbox-row { padding-left: 10px; }
+.edit-sheet .qs-bar button { background: none; }
+:where(html[data-narrow]) header .tab, :where(html[data-narrow]) .sprint-btn { min-height: 0; }
+:where(html[data-narrow]) header .tabs { padding-top: 6px; padding-bottom: 4px; }
+:where(html[data-narrow]) .smart-list .list-group-head { padding-left: 0; padding-right: 0; }
+/* jetonul cu × spune deja ce dată a înțeles; bula de deasupra ar călca pe titlu */
+.qa-row-add .qa-tip { display: none; }
+/* laptop îngust (fără loc de foaie): lista cade tot pe verticala titlului */
+:where(html:not([data-narrow], [data-wide])) main > .view > .panel { margin: 0 -10px; padding-left: 0; padding-right: 0; }
+/* panoul dublu: tichetul ține tot panoul */
+:where(html[data-pane]) .split > .split-pane:not([hidden]) { height: 100%; }

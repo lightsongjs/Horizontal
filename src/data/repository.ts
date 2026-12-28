@@ -121,6 +121,8 @@ export interface Repository {
    * rezultat de căutare doar se deschide, iar deschiderea încarcă proiectul.
    */
   listClosedIssues(): Promise<Issue[]>
+  /** Câte tichete bifate are fiecare proiect — pentru cerculețul de progres. */
+  countDoneByProject(): Promise<Record<string, number>>
   createIssue(input: NewIssue): Promise<Issue>
   updateIssue(id: string, patch: Partial<Issue>): Promise<Issue>
   /** Deletes the issue and any dependency edges referencing it. */

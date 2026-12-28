@@ -153,7 +153,7 @@ export function ThemesView() {
           </div>
           {untagged.map((it) => (
             <button key={it.id} className={`tk ${stateOf(it.id)}`} onClick={(e) => { if (!openTitleLink(e)) openIssue(it.id) }}>
-              <span className="check"><Icon name={it.done ? 'done' : 'notDone'} size={16} /></span>
+              <span className={`ck${it.done ? ' on' : ''}`}>{it.done && <Icon name="check" size={12} />}</span>
               <span className="tk-body">
                 <span className="tk-top">
                   <span className="tk-id">{displayIssueId(it.id)}</span>
@@ -175,7 +175,7 @@ function ThemeIssueRow({ id, color }: { id: string; color: string }) {
   if (!it) return null
   return (
     <button className={`tk ${stateOf(id)}`} onClick={(e) => { if (!openTitleLink(e)) openIssue(id) }}>
-      <span className="check"><Icon name={it.done ? 'done' : 'notDone'} size={16} /></span>
+      <span className={`ck${it.done ? ' on' : ''}`}>{it.done && <Icon name="check" size={12} />}</span>
       <span className="tk-body">
         <span className="tk-top">
           <span className="theme-dot" style={{ background: color }} />

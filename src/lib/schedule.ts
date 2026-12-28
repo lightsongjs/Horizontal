@@ -369,6 +369,17 @@ export function toDayMonth(d: Date | string): string {
 }
 
 /**
+ * Cât de restantă e o sarcină, pe rândul din „Restanțe": „ieri", „acum 3 zile",
+ * iar după o săptămână data. Una de azi, cu ora trecută, își arată ora.
+ */
+export function lateLabel(iso: string, now: Date): string {
+  const days = -dayOffset(iso, now)
+  if (days <= 0) return toTimeInput(iso)
+  if (days === 1) return 'ieri'
+  return days <= 7 ? `acum ${days} zile` : dueChipDay(iso, now)
+}
+
+/**
  * Ziua din jetonul de scadență al modului proiecte (`DueChip`): „Azi",
  * „Mâine", „Ieri", altfel „20 oct" — aceleași cuvinte ca listele inteligente.
  * Înainte jetonul scria „16/10", iar omul n-a recunoscut în el o dată

@@ -10,7 +10,7 @@ import { ChipPop } from './ChipPop'
 import { repository } from '../data'
 import { logoutPlan } from '../lib/logoutPlan'
 import { getAndroidBridge } from '../lib/androidBridge'
-import { ProjectMark } from './ProjectMark'
+import { ProgressPie } from './ProgressPie'
 import { livePins, movePin, pinKey, type PinKind } from '../lib/pins'
 import { useReorderDrag } from './reorderDrag'
 import { PinGlyph, PinMenu, pinLabel, pinTarget, type MenuTarget } from './NavMenu'
@@ -67,7 +67,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({ showUsers = false, onNavigate, smartList = null, onSmartList, inboxActive = false, inboxUnread = 0, inboxTotal = 0, onInbox, filterId = null, onFilter, onFilterForm, onSearch, onSplit, onNewWindow, onRefresh, onInfo, split }: SidebarProps = {}) {
-  const { projects, project: storeProject, openCountByProject, selectProject, reorderProjects, smartLists, reportError, pins, movePins, savedFilters, filterCounts, assignees, myAssigneeId } = useHorizontal()
+  const { projects, project: storeProject, openCountByProject, progress, selectProject, reorderProjects, smartLists, reportError, pins, movePins, savedFilters, filterCounts, assignees, myAssigneeId } = useHorizontal()
   // Meniul de fixare: click dreapta pe un rând, sau ⋮ pe rândul de proiect.
   const [menu, setMenu] = useState<MenuTarget | null>(null)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -253,7 +253,7 @@ export function Sidebar({ showUsers = false, onNavigate, smartList = null, onSma
           className={`sidebar-nav-item ${inboxActive ? 'on' : ''}`}
           onClick={() => onInbox?.()}
         >
-          <span className="sidebar-nav-icon"><Icon name="people" size={17} /></span>
+          <span className="sidebar-nav-icon people"><Icon name="people" size={17} /></span>
           <span>Ale mele</span>
           {otherDot(!!other && other.otherScreen === 'inbox')}
           {/* Două numere, ca pe „Azi" (restanțe + total): necititele sunt o
@@ -360,7 +360,7 @@ export function Sidebar({ showUsers = false, onNavigate, smartList = null, onSma
       <div className="sidebar-proj-list">
         {visibleProjects.map((p) => {
           const open = openCountByProject[p.id] ?? 0
-          const isActive = project?.id === p.id
+          const isActive = !smartList && project?.id === p.id
           return (
             <div
               key={p.id}
@@ -392,7 +392,7 @@ export function Sidebar({ showUsers = false, onNavigate, smartList = null, onSma
                 ? <span className="sidebar-drag-handle" aria-hidden="true" style={{ visibility: 'hidden' }}><Icon name="drag" size={15} /></span>
                 : <span className="sidebar-drag-handle" title="Trage pentru a reordona" aria-label="Trage pentru a reordona"><Icon name="drag" size={15} /></span>}
               <button className="sidebar-proj-btn" onClick={() => goToProject(p.id)}>
-                <ProjectMark project={p} dot="sidebar-proj-dot" size={14} />
+                <ProgressPie project={p} pct={progress[p.id] ?? 0} />
                 <span className="sidebar-proj-name">{p.name}</span>
                 {otherDot(!!other && other.otherProjectId === p.id)}
                 {/* Câte sarcini deschise are — procentul de gata nu ajuta la nimic aici. */}

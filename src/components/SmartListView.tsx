@@ -64,22 +64,25 @@ interface GroupProps {
    * mână (`PinnedRows`).
    */
   pinned?: boolean
+  /** „7 zile”: ziua lunii, mare, înaintea numelui. O zi goală rămâne doar cu capul ei, stins. */
+  day?: number
 }
 
-function Group({ label, date, issues, color, onOpen, late, empty, action, icon, pinned }: GroupProps) {
+function Group({ label, date, day, issues, color, onOpen, late, empty, action, icon, pinned }: GroupProps) {
   const ta = useTaskActions()
   const { dockedIssueId } = useUI()
   if (issues.length === 0 && !empty) return null
   // În selecție, capul grupului alege tot grupul (sau îl scoate, dacă era ales tot).
   const selecting = ta.narrow && ta.selectMode && issues.length > 0
   return (
-    <div className="list-group" style={color ? ({ ['--gc' as string]: color }) : undefined}>
+    <div className={`list-group${day !== undefined ? ' day' : ''}${issues.length === 0 ? ' none' : ''}`} style={color ? ({ ['--gc' as string]: color }) : undefined}>
       <div
         className={`list-group-head${selecting ? ' selectable' : ''}`}
         role={selecting ? 'button' : undefined}
         onClick={selecting ? () => ta.toggleMany(issues.map((i) => i.id)) : undefined}
       >
         {icon && <span className={`list-group-ico ${icon}`}><Icon name={icon} size={15} /></span>}
+        {day !== undefined && <span className="day-n">{day}</span>}
         <span className="list-group-label">{label}</span>
         <span className="list-group-num">{issues.length}</span>
         {date && <span className="list-group-date">{date}</span>}
@@ -180,7 +183,7 @@ export function SmartListView({ kind, onOpenTask, focusSignal = 0, captureDueAt 
               }}
             />
             <Group
-              label="Azi"
+              label="De făcut"
               issues={todayRows}
               color="var(--txt)"
               icon="today"
@@ -218,6 +221,7 @@ export function SmartListView({ kind, onOpenTask, focusSignal = 0, captureDueAt 
               key={offset}
               label={offset === 1 ? 'Mâine' : cap(DAYS_FULL[date.getDay()])}
               date={toShortDate(date)}
+              day={date.getDate()}
               issues={rows}
               onOpen={onOpenTask}
               // O zi al cărei singur rând e fixat sus nu e „—".

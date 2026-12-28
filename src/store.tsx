@@ -40,6 +40,7 @@ import { shortLabels } from './lib/initials'
 import type { Assignee, InboxRow, Issue, IssueState, Layers, Obstacle, ObstacleLink, Project, ProjectMember, Theme, Wave } from './lib/types'
 import { errorMessage } from './lib/errorMessage'
 import { LOCAL_DB_KEY } from './data/localRepository'
+import { progressByProject } from './lib/progress'
 import { debounce, otherLoadedProjects, shouldRefreshOnVisible, STALE_REFRESH_MS, syncRefreshStep } from './lib/refreshGate'
 import type { ProjectBundle, SyncEvent, SyncStatus } from './data/offline/types'
 
@@ -99,6 +100,8 @@ interface HorizontalState {
   openLoaded: boolean
   /** proiect → câte tichete deschise are. Rutinele adormite nu se numără. */
   openCountByProject: Record<string, number>
+  /** Cât la sută din proiect e gata (0–100), pentru cerculețul lui. */
+  progress: Record<string, number>
   /** Contul curent (`auth.users.id`), `null` în modul local. */
   myUserId: string | null
   /** Fixările din sertar, în ordinea fixării, sincronizate în cont. Vezi `lib/pins`. */
@@ -480,6 +483,12 @@ export function HorizontalProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  // Doar un desen: la eșec (offline) cerculețele rămân cum erau, fără banner.
+  const [doneRaw, setDoneRaw] = useState<Record<string, number>>({})
+  const loadDone = useCallback(async () => {
+    try { setDoneRaw(await repository.countDoneByProject()) } catch { /* rămâne ce se știa */ }
+  }, [])
+
   /**
    * Fixările. Tăcut la eșec, fără banner: un sertar fără pătrate e o
    * degradare, nu o eroare — și pe o bază fără migrarea de fixări (mediu
@@ -529,6 +538,7 @@ export function HorizontalProvider({ children }: { children: ReactNode }) {
     void loadDue()
     void loadInbox()
     void loadOpen()
+    void loadDone()
     void loadPins()
     void loadFilters()
     try {
@@ -586,7 +596,7 @@ export function HorizontalProvider({ children }: { children: ReactNode }) {
       lastRefreshAt.current = Date.now()
       setRefreshing(false)
     }
-  }, [projectId, loadDue, loadInbox, loadOpen, loadPins, loadFilters, applyProjectBundle])
+  }, [projectId, loadDue, loadInbox, loadOpen, loadDone, loadPins, loadFilters, applyProjectBundle])
 
   useEffect(() => {
     let alive = true
@@ -619,7 +629,7 @@ export function HorizontalProvider({ children }: { children: ReactNode }) {
         // secțiune din sidebar și trebuie să aibă numere de la primul cadru.
         // La fel cutia de pase — ecranul „Ale mele" trebuie să aibă badge-ul
         // corect de la primul cadru, fără să aștepte deschiderea unui proiect.
-        if (alive) { void loadDue(); void loadInbox(); void loadOpen(); void loadPins(); void loadFilters() }
+        if (alive) { void loadDue(); void loadInbox(); void loadOpen(); void loadDone(); void loadPins(); void loadFilters() }
         // Restul proiectelor în fundal, ca offline să existe și ce n-ai deschis azi.
         void repository.sync?.prefetchAll()
       } catch (e) {
@@ -632,7 +642,7 @@ export function HorizontalProvider({ children }: { children: ReactNode }) {
       }
     })()
     return () => { alive = false }
-  }, [loadDue, loadInbox, loadOpen, loadPins, loadFilters])
+  }, [loadDue, loadInbox, loadOpen, loadDone, loadPins, loadFilters])
 
   useEffect(() => {
     const onVisible = () => {
@@ -753,6 +763,14 @@ export function HorizontalProvider({ children }: { children: ReactNode }) {
     }
     return out
   }, [openIssues, routines, revealTick])
+  // Proiectele din memorie se numără din tichetele lor, ca o bifă să miște
+  // cerculețul pe loc; celelalte, din numărătoarea serverului.
+  const progress = useMemo(() => {
+    const done = { ...doneRaw }
+    for (const id of new Set(allIssues.map((i) => i.projectId))) done[id] = 0
+    for (const i of allIssues) if (i.done) done[i.projectId] += 1
+    return progressByProject(openCountByProject, done)
+  }, [doneRaw, allIssues, openCountByProject])
 
   const pin = useCallback(async (kind: PinKind, ref: string) => {
     setPins((prev) => withPin(prev, kind, ref))
@@ -1547,6 +1565,7 @@ export function HorizontalProvider({ children }: { children: ReactNode }) {
     openIssues,
     openLoaded,
     openCountByProject,
+    progress,
     myUserId,
     pins,
     pin,

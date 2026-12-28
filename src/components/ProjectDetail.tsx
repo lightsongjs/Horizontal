@@ -23,7 +23,7 @@ const TABS: { key: Tab; label: string }[] = [
  * documentat acolo, lângă implementare, fiindcă tastele 1–4 intră pe același
  * drum.
  */
-export function ProjectDetail({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
+export function ProjectDetail({ tab, setTab, focusSignal = 0 }: { tab: Tab; setTab: (t: Tab) => void; /** „+ Task”: cursorul în rândul de adăugare al „Listei”. */ focusSignal?: number }) {
   // Vederile stau în antet, pe același rând cu numele (macheta `design/elegant`).
   // Elementul e al lui `Header`, montat în același commit, deci există aici.
   const [nav, setNav] = useState<HTMLElement | null>(null)
@@ -37,16 +37,16 @@ export function ProjectDetail({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => v
     <div className="view">
       {nav && createPortal(
         <div className="tabs">
-          <span className="tabs-sprint" ref={setSprint} />
           {TABS.map((t) => (
             <button key={t.key} className={`tab ${tab === t.key ? 'on' : ''}`} onClick={() => setTab(t.key)}>
               {t.label}
             </button>
           ))}
+          <span className="tabs-sprint" ref={setSprint} />
         </div>, nav)}
       <TabsSlot.Provider value={{ sprint, tools }}>
         {tab === 'ordine' && <OrdineView />}
-        {tab === 'list' && <ListView />}
+        {tab === 'list' && <ListView focusSignal={focusSignal} />}
         {tab === 'graf' && <MapView />}
         {tab === 'teme' && <ThemesView />}
         {(tab === 'graf' || tab === 'teme') && tools && createPortal(<ProjectMenu />, tools)}

@@ -3,7 +3,7 @@ import { useHorizontal } from '../store'
 import { useMinuteTick, useQuickDraft } from '../hooks'
 import { fromInputs, toDateInput } from '../lib/schedule'
 import { describeRrule } from '../lib/recurrence'
-import { dueLabel, dueLabelParts, quickKey, seriesDueLabel } from '../lib/quickDraft'
+import { dueLabel, dueLabelParts, quickKey, seriesDueLabel, type QuickCtx } from '../lib/quickDraft'
 import { loadBarDraft, saveBarDraft, type BarDraft } from '../lib/barDraft'
 import { Icon } from './Icon'
 import { QuickDesc, QuickTitle } from './QuickFields'
@@ -13,7 +13,9 @@ import { QuickDue } from './QuickDue'
 interface Props {
   /** Scadența implicită când textul nu conține niciuna (ziua listei deschise). */
   /** Ziua unei capturi fără dată în text; null = fără scadență. */
-  defaultDueAt: string | null
+  defaultDueAt?: string | null
+  /** Alt loc decât o listă de zi: proiectul și sprintul deschise. */
+  ctx?: QuickCtx
   onAdded?(): void
   /** Se schimbă la fiecare cerere de focus din afară (tasta C). */
   focusSignal?: number
@@ -47,13 +49,13 @@ interface Props {
  * Fiecare sarcină are un proiect: fără alegere, Inbox (`captureDefaultProjectId`).
  * Selectorul schimbă doar sarcina în curs — nu ține minte nimic.
  */
-export function QuickAdd({ defaultDueAt, onAdded, focusSignal = 0, rich = false, keepDraft = false }: Props) {
+export function QuickAdd({ defaultDueAt = null, ctx, onAdded, focusSignal = 0, rich = false, keepDraft = false }: Props) {
   const { assignees, assigneeShort } = useHorizontal()
   // O singură citire, la montare: de aici încolo starea React e adevărul, iar
   // stocarea doar o oglindește (efectul de mai jos).
   const [saved] = useState<BarDraft | null>(() => (keepDraft ? loadBarDraft() : null))
   const q = useQuickDraft({
-    ctx: { mode: 'list', defaultDueAt },
+    ctx: ctx ?? { mode: 'list', defaultDueAt },
     // `#proiect @om !` peste tot unde se capturează (cu lista de sugestii), și în rândul din listă.
     tokens: true,
     initial: saved ?? undefined,
@@ -67,6 +69,28 @@ export function QuickAdd({ defaultDueAt, onAdded, focusSignal = 0, rich = false,
   /** Bara: panoul datei (`QuickDue`), inline deasupra rândului de jetoane. */
   const [whenOpen, setWhenOpen] = useState(false)
   const descRef = useRef<HTMLTextAreaElement>(null)
+
+  // Rândul gol se strânge când pierde cursorul, dar nu cât mouse-ul e apăsat:
+  // lista ar urca sub el între apăsare și eliberare, iar clicul pe un task
+  // n-ar mai nimeri nimic.
+  const pressed = useRef(false)
+  const rowRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const down = () => { pressed.current = true }
+    const up = () => {
+      pressed.current = false
+      setTimeout(() => { if (!pressed.current && !rowRef.current?.contains(document.activeElement)) setFocus(false) }, 50)
+    }
+    document.addEventListener('pointerdown', down, true)
+    document.addEventListener('pointerup', up, true)
+    document.addEventListener('pointercancel', up, true)
+    return () => {
+      document.removeEventListener('pointerdown', down, true)
+      document.removeEventListener('pointerup', up, true)
+      document.removeEventListener('pointercancel', up, true)
+    }
+  }, [])
+  const leaveRow = () => { if (!pressed.current) setFocus(false) }
 
   const liveKey = q.date.live.join('\u0001')
   useEffect(() => {
@@ -186,6 +210,8 @@ export function QuickAdd({ defaultDueAt, onAdded, focusSignal = 0, rich = false,
     else if (action === 'open-desc') { e.preventDefault(); openDesc() }
     else if (action === 'to-title') { e.preventDefault(); toTitle() }
     else if (e.key === 'Escape' && (text || desc)) { e.preventDefault(); reset(); inputRef.current?.focus() }
+    // Gol: Esc iese din rând, care se strânge la loc.
+    else if (e.key === 'Escape' && !rich) e.currentTarget.blur()
   }
 
   if (!project) {
@@ -361,27 +387,28 @@ export function QuickAdd({ defaultDueAt, onAdded, focusSignal = 0, rich = false,
   }
 
   return (
-    <div className={`qa ${focus ? 'focus' : ''} ${q.shake ? 'shake' : ''}`}>
+    // Rândul ocupă loc doar cât scrii în el („+ Task”, C sau Tab îl deschid):
+    // gol și fără cursor e strâns din CSS (`.qa-row-add`), ca lista să înceapă sus.
+    <div ref={rowRef} className={`qa qa-row-add${focus || text || desc ? ' open' : ''} ${focus ? 'focus' : ''} ${q.shake ? 'shake' : ''}`} style={project.accent ? ({ ['--pc' as string]: project.accent }) : undefined}>
       <form
         className="qa-form"
         autoComplete="off"
         onSubmit={(e) => { e.preventDefault(); void submit() }}
       >
       <div className="qa-row">
-        <span className="qa-plus" aria-hidden="true">+</span>
+        <span className="ck" aria-hidden="true" />
         <QuickTitle
           date={date}
           text={text}
           onText={q.setText}
           inputRef={inputRef}
-          placeholder="Adaugă un task… încearcă „mâine la 9”"
+          placeholder="Task nou, de ex. „sună la hotel mâine la 9”"
           enterKeyHint="done"
           onFocus={() => { setFocus(true); setField('title') }}
-          onBlur={() => setFocus(false)}
+          onBlur={leaveRow}
           onKeyDown={onKey('title')}
           suggestions={{ projects, people: assignees, placement: 'below' }}
         />
-        {!focus && !text && <kbd className="qa-kbd">C</kbd>}
       </div>
 
       {descOpen && (
@@ -392,7 +419,7 @@ export function QuickAdd({ defaultDueAt, onAdded, focusSignal = 0, rich = false,
             textareaRef={descRef}
             onKeyDown={onKey('desc')}
             onFocus={() => { setFocus(true); setDescFocus(true); setField('desc') }}
-            onBlur={() => { setFocus(false); setDescFocus(false) }}
+            onBlur={() => { leaveRow(); setDescFocus(false) }}
           />
         </div>
       )}

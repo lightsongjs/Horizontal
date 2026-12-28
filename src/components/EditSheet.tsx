@@ -27,6 +27,7 @@ import { MoveProjectSheet } from './MoveProject'
 import { Thread } from './Thread'
 import { ChipPop } from './ChipPop'
 import { DuePanel } from './DuePanel'
+import { PhoneLinks } from './PhoneLinks'
 
 /** Ce se editează din foaie — exact câmpurile pe care le poate trimite. */
 type EditFields = {
@@ -105,7 +106,7 @@ export function EditSheet({ issueId }: { issueId: string }) {
 }
 
 function EditBody({ issue }: { issue: Issue }) {
-  const { projects, assignees, assigneeShort, updateIssue, toggleDone, byId, waves, themes, obstaclesOf } = useHorizontal()
+  const { projects, assignees, assigneeShort, updateIssue, toggleDone, byId, waves, themes } = useHorizontal()
   const { closeSheet, expandIssue, showToast, pushSheet } = useUI()
   const canWrite = useCanWriteIn(issue.projectId)
   // ID-ul de acum, nu cel de la montare: un tichet creat offline primește
@@ -207,19 +208,27 @@ function EditBody({ issue }: { issue: Issue }) {
 
   // Sprintul și tema se știu doar cât proiectul tichetului e cel deschis.
   const wave = waves.find((w) => w.projectId === issue.projectId && w.number === issue.wave)
-  // Legăturile, doar citite: scrisul lor cere formularul întreg (cicluri, ciorne).
-  const links = byId[issue.id] ? [
-    { label: 'Necesită', items: issue.deps.flatMap((id) => byId[id] ?? []) },
-    { label: 'Blochează', items: Object.values(byId).filter((i) => i.deps.includes(issue.id)) },
-  ].filter((r) => r.items.length > 0) : []
-  const obst = byId[issue.id] ? obstaclesOf(issue.id) : []
   const theme = themes.find((t) => t.projectId === issue.projectId && t.key === issue.theme)
 
   return (
     <KeyboardSheet onClose={closeSheet} label={`Task-ul ${issue.id}`} className={`edit-sheet ${issue.done ? 'done' : ''}`}>
       <div className="es-band" style={project?.accent ? ({ ['--pc' as string]: project.accent }) : undefined}>
         <div className="es-meta" ref={metaRef}>
-          <span>{displayIssueId(issue.id)}</span>
+          <button type="button" className="es-more es-close" aria-label="Închide" onClick={closeSheet}>
+            <Icon name="back" size={22} />
+          </button>
+          <span className="es-id">{displayIssueId(issue.id)}</span>
+          <button
+            type="button"
+            className={`es-bolt qs-urgent ${d.urgent ? 'on' : ''}`}
+            aria-pressed={d.urgent}
+            aria-label="Urgent"
+            disabled={!canWrite}
+            onPointerDown={keepFocus}
+            onClick={() => void a.commit({ urgent: !d.urgent })}
+          >
+            <Icon name="urgent" size={19} />
+          </button>
           <button
             ref={moreRef}
             type="button"
@@ -231,9 +240,6 @@ function EditBody({ issue }: { issue: Issue }) {
             onClick={() => setMoreOpen(true)}
           >
             <Icon name="more" size={19} />
-          </button>
-          <button type="button" className="es-more es-close" aria-label="Închide" onClick={closeSheet}>
-            <Icon name="close" size={18} />
           </button>
         </div>
         <div className="es-head">
@@ -265,20 +271,30 @@ function EditBody({ issue }: { issue: Issue }) {
               if (e.key === 'Enter') { e.preventDefault(); applyDate(); descRef.current?.focus() }
             }}
           />
-          <button
-            type="button"
-            className={`es-bolt qs-urgent ${d.urgent ? 'on' : ''}`}
-            aria-pressed={d.urgent}
-            aria-label="Urgent"
-            disabled={!canWrite}
-            onPointerDown={keepFocus}
-            onClick={() => void a.commit({ urgent: !d.urgent })}
-          >
-            <Icon name="urgent" size={19} />
-          </button>
         </div>
       </div>
       <div className="qs-form">
+        <p className={`qs-status ${status ? 'warn' : ''}`} role="status">{status}</p>
+
+        {/* Înălțimea textului, cu plafon de 45% din ecran și „Arată tot"
+            (`DescFold`); sub plafon umple în continuare foaia, ca o atingere
+            sub text să înceapă scrisul. */}
+        <DescFold
+          ref={descRef}
+          where="viewport"
+          className="es-desc"
+          value={d.desc}
+          readOnly={!canWrite}
+          placeholder={canWrite ? 'Adaugă o descriere — cerințe, notițe, context…' : ''}
+          ariaLabel="Descrierea task-ului"
+          prefixes={prefixes}
+          onRef={openRef}
+          onChange={(desc) => a.type({ desc })}
+          onCommit={(desc) => void a.commit({ desc })}
+          onFocus={() => setDescFocus(true)}
+          onBlur={() => { setDescFocus(false); void a.flush() }}
+        />
+
         <div className="qs-bar" ref={barRef}>
           <button
             type="button"
@@ -337,55 +353,7 @@ function EditBody({ issue }: { issue: Issue }) {
           )}
           <AttachButton onPick={files.add} blocked={() => attachBlocked(issue.id)} onBlocked={showToast} disabled={!canWrite} />
         </div>
-        <p className={`qs-status ${status ? 'warn' : ''}`} role="status">{status}</p>
-
-        {/* Înălțimea textului, cu plafon de 45% din ecran și „Arată tot"
-            (`DescFold`); sub plafon umple în continuare foaia, ca o atingere
-            sub text să înceapă scrisul. */}
-        <DescFold
-          ref={descRef}
-          where="viewport"
-          className="es-desc"
-          value={d.desc}
-          readOnly={!canWrite}
-          placeholder={canWrite ? 'Adaugă o descriere — cerințe, notițe, context…' : ''}
-          ariaLabel="Descrierea task-ului"
-          prefixes={prefixes}
-          onRef={openRef}
-          onChange={(desc) => a.type({ desc })}
-          onCommit={(desc) => void a.commit({ desc })}
-          onFocus={() => setDescFocus(true)}
-          onBlur={() => { setDescFocus(false); void a.flush() }}
-        />
-
-        {(links.length > 0 || obst.length > 0) && (
-          <div className="lk">
-            {links.map((r) => (
-              <div className="lk-row" key={r.label}>
-                <span className="lk-l">{r.label}</span>
-                <div className="lk-v">
-                  {r.items.map((i) => (
-                    <div className="lk-it" key={i.id}>
-                      <button type="button" className={`dep-card-body${i.done ? ' done' : ''}`} onClick={() => pushSheet({ kind: 'issue', issueId: i.id })}>{i.title}</button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-            {obst.length > 0 && (
-              <div className="lk-row">
-                <span className="lk-l">Obstacole</span>
-                <div className="lk-v">
-                  {obst.map((o) => (
-                    <div className="lk-it" key={o.id}>
-                      <button type="button" className="dep-card-body" onClick={() => pushSheet({ kind: 'obstacle-form', obstacleId: o.id })}>{o.title}</button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+        <PhoneLinks issue={issue} canWrite={canWrite} />
         <ThumbRow files={files} canDelete={canWrite} onError={showToast} issueId={issue.id} title={d.title} />
         <Thread
           issueId={issue.id}
@@ -402,7 +370,7 @@ function EditBody({ issue }: { issue: Issue }) {
       {moreOpen && (
         <ChipPop anchor={moreRef.current} rowRef={metaRef} sheet role="menu" label="Tichetul" onClose={closeMore}>
           <button type="button" role="menuitem" className="fc-mi qs-more" onClick={() => { closeMore(false); void toFull() }}>
-            <Icon name="popOut" size={17} /><span className="fc-mi-t">Toate detaliile (sprint, temă, legături)</span>
+            <Icon name="popOut" size={17} /><span className="fc-mi-t">Toate detaliile (sprint, temă)</span>
           </button>
           <button
             type="button"

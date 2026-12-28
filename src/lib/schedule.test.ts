@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  NO_SCHEDULE, dueChipDay, buildSmartLists, compareDue, dayOffset, defaultReminder, fromInputs, isOverdue,
+  NO_SCHEDULE, dueChipDay, lateLabel, buildSmartLists, compareDue, dayOffset, defaultReminder, fromInputs, isOverdue,
   reminderAt, reminderKindOf, reschedule, smartListRange, startOfLocalDay, weekCrumb, toDateInput, toTimeInput,
   toDisplayDate, fromDisplayDate, displayFromInputDate, fromTimeText, pickDayLabel, fromInputDate,
 } from './schedule'
@@ -292,6 +292,14 @@ describe('reschedule', () => {
   it('fără dată pleacă și recurența; cu dată, recurența nu e în patch', () => {
     expect(reschedule({ dueAt: T10, allDay: false, remindAt: T10 }, { dueAt: null, allDay: true })).toEqual({ dueAt: null, allDay: true, remindAt: null, rrule: null })
     expect('rrule' in reschedule({ dueAt: T10, allDay: false, remindAt: T10 }, { dueAt: T12, allDay: false })).toBe(false)
+  })
+})
+
+describe('lateLabel', () => {
+  const now = new Date(2026, 11, 28, 12, 0)
+  const at = (d: number, h = 0) => lateLabel(new Date(2026, 11, d, h, 0).toISOString(), now)
+  it('ora pentru azi, apoi ieri, zilele, iar după o săptămână data', () => {
+    expect([at(28, 9), at(27), at(25), at(21), at(20)]).toEqual(['09:00', 'ieri', 'acum 3 zile', 'acum 7 zile', '20 dec'])
   })
 })
 

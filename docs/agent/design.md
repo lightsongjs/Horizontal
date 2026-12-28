@@ -10,6 +10,32 @@ care un client a zis „făcută în 1990, fadă". Acum: **„Senin"**, direcți
 `design/redesign/index.html` (macheta aprobată — deschide-o înainte să atingi
 stiluri). Abaterile asumate față de machetă, cu poze: `design/redesign/abateri/`.
 
+### Pagina și foaia (28 dec. 2026, după Things 3)
+
+Macheta aprobată („arat superb. hai sa o facem”): **`design/things/index.html`**.
+Unde se bate cu regulile mai vechi de mai jos, ea câștigă. În cod: ultimul bloc
+din `styles.css`, „PAGINA ȘI FOAIA”.
+
+- **Titlul stă pe pagină**, nu într-o bandă: iconița listei sau cerculețul de
+  progres, numele mare, descrierea în gri, vederile sub ele. Antetul și lista
+  împart aceeași coloană (`--col`, `--gut` pe `.app-body`): dacă schimbi una,
+  verifică verticala comună. Cards, Hartă și Teme pornesc de pe ea.
+- **Cerculețul de progres** (`ProgressPie`, `lib/progress.ts`): cât din proiect
+  e gata. Proiectele încărcate se numără din memorie, restul din
+  `countDoneByProject`. Bifatele șterse nu se mai numără, deci multe sunt goale.
+- **Tichetul e o foaie ridicată în dreapta**, pe toată înălțimea; `--pane-room`
+  îi face loc și în antet, și în listă. Vezi `panouri.md`.
+- **Rândul**: bifă pătrată gri, titlu, apoi LÂNGĂ el fulgerul, proiectul (gri,
+  fără punct), semnul de descriere și cine ți-a scris (titlu gros cât e
+  necitit, `RowMarks.tsx`); la dreapta doar ora, restanța în cuvinte („ieri”,
+  „acum 3 zile”, `lateLabel`) sau ID-ul. Laptop 36px, telefon minimum 46px.
+- **„+ Task” scrie în listă** (`QuickAdd`, `.qa-row-add`): rândul e strâns la 0
+  până îl ceri. Se strânge abia după ce ridici mouse-ul: altfel lista urca sub
+  el în timpul clicului și taskul apăsat nu se deschidea. În Cards, Hartă și
+  Teme „+ Task” deschide formularul.
+- **Telefon**: titlul mare se strânge pe rândul butoanelor la derulare (clasa
+  `small`, pusă direct pe element); proiectul stă sub titlul taskului.
+
 ### Regulile
 
 1. **Alb curat, Inter, culoare cu rost.** Fontul de limbă e Inter (`--display`);
@@ -21,8 +47,7 @@ stiluri). Abaterile asumate față de machetă, cu poze: `design/redesign/abater
    tablă) ca să se citească pe ambele teme; plin când e gata. **Urgentul e
    fulgerul de lângă oră** (`UrgentMark`, `--urgent`), nu inelul (decizia
    omului, 28 dec. 2026: pe un proiect portocaliu nu se știa care din două e).
-   Inel **punctat** = așteaptă altă sarcină din sprint. Pe proiect, antetul
-   (`header.band`) e în culoarea lui.
+   Inel **punctat** = așteaptă altă sarcină din sprint.
 3. **Rânduri fără linii** (28 dec. 2026, macheta `design/elegant`): 40px pe
    laptop, minimum 46px pe telefon (34px s-a simțit înghesuit), despărțite prin
    aer. În liste, pe laptop, proiectul și ora stau pe coloane fixe; pe telefon

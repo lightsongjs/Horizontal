@@ -6,6 +6,11 @@
 
 Peste 1200px, „Listă" și listele inteligente se împart în două: lista în
 stânga, formularul tichetului ales în dreapta (`src/components/SplitView.tsx`).
+**E o foaie care plutește** (28 dec. 2026, `design/things`): `position: fixed`,
+la 14px de margini, pe toată înălțimea ferestrei; lista și antetul îi fac loc
+prin `--pane-room`. Lățimea e `--pane-w` (din CSS, aceeași formulă în
+`defaultPane`); cea trasă de mână în Teme se pune pe `<html>`, fiindcă și
+antetul are nevoie de ea. În panoul dublu (`data-pane`) rămâne pe loc.
 **Panoul apare doar cu un tichet deschis** (decizia omului, 2026-10-14): fără
 tichet lista ține toată lățimea (cu plafonul ei de citit), iar `<aside>` rămâne
 în DOM ascuns (`hidden`), ca lista să nu se remonteze la deschidere.

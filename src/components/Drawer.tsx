@@ -8,6 +8,7 @@ import { livePins, movePin, pinKey, type PinKind } from '../lib/pins'
 import { useReorderDrag } from './reorderDrag'
 import { Icon } from './Icon'
 import { ProjectMark } from './ProjectMark'
+import { ProgressPie } from './ProgressPie'
 import { BuildAge } from './BuildAge'
 import { PinGlyph, PinMenu, pinLabel, pinTarget, sameTarget, type MenuTarget, type NavTarget } from './NavMenu'
 
@@ -170,7 +171,7 @@ function PinTile({ label, glyph, on, onClick, onLong, drag, dragKey }: PinTilePr
  * aici e numai randare și meniul de fixare.
  */
 export function Drawer({ current, onPick, onClose, onSettings, onInfo, onNewProject, onFilterForm }: Props) {
-  const { projects, smartLists, inbox, openCountByProject, pins, movePins, assignees, myAssigneeId, savedFilters, filterCounts } = useHorizontal()
+  const { projects, smartLists, inbox, openCountByProject, progress, pins, movePins, assignees, myAssigneeId, savedFilters, filterCounts } = useHorizontal()
   const { session, isAdmin } = useAuth()
   const [menu, setMenu] = useState<MenuTarget | null>(null)
 
@@ -274,10 +275,10 @@ export function Drawer({ current, onPick, onClose, onSettings, onInfo, onNewProj
             <Row icon={<span className="today"><Icon name="today" size={19} /></span>} label="Azi" on={same(current, { kind: 'screen', screen: 'today' })}
               onClick={() => go({ kind: 'screen', screen: 'today' })} onMenu={openMenu}
               count={smartLists.today.length} late={smartLists.overdue.length} />
-            <Row icon={<Icon name="list" size={19} />} label="7 zile" on={same(current, { kind: 'screen', screen: 'week' })}
+            <Row icon={<span className="list"><Icon name="list" size={19} /></span>} label="7 zile" on={same(current, { kind: 'screen', screen: 'week' })}
               onClick={() => go({ kind: 'screen', screen: 'week' })} onMenu={openMenu}
               count={weekCount} />
-            <Row icon={<Icon name="people" size={19} />} label="Ale mele" on={same(current, { kind: 'screen', screen: 'inbox' })}
+            <Row icon={<span className="people"><Icon name="people" size={19} /></span>} label="Ale mele" on={same(current, { kind: 'screen', screen: 'inbox' })}
               onClick={() => go({ kind: 'screen', screen: 'inbox' })} onMenu={openMenu}
               fresh={inbox.fresh.length} count={inbox.fresh.length + inbox.rest.length} />
             {inboxProject && (
@@ -305,7 +306,7 @@ export function Drawer({ current, onPick, onClose, onSettings, onInfo, onNewProj
           <div className="dr-projects">
             <div className="dr-label">Proiecte</div>
             {projects.filter((p) => p.id !== inboxId).map((p) => (
-              <Row key={p.id} icon={<ProjectMark project={p} dot="dr-dot" size={17} />} label={p.name}
+              <Row key={p.id} icon={<ProgressPie project={p} pct={progress[p.id] ?? 0} />} label={p.name}
                 on={same(current, { kind: 'project', id: p.id })}
                 onClick={() => go({ kind: 'project', id: p.id })} onMenu={openMenu}
                 pin={{ kind: 'project', ref: p.id }} count={openCountByProject[p.id]} />

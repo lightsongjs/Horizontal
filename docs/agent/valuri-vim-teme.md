@@ -30,7 +30,8 @@ componentele `Wave*` —, ca nimic să nu se strice. Un text nou vizibil spune
 ## Sprintul din antet (28 dec. 2026, în locul benzii de valuri)
 
 Macheta: `design/elegant/sablon.html`. Omul: antetul pe trei niveluri „nu arată
-a redesign”. Acum e UN rând: numele, `[Sprint ▾]`, vederile, „⋯”, „+ Sarcină”.
+a redesign”. Acum: titlul pe pagină, sub el vederile și sprintul, iar „⋯” și
+„+ Task” în colțul din dreapta (`design/things`).
 
 - **`Header` ține două locuri goale** (`#hd-nav`, `#hd-tools`); `ProjectDetail`
   pune în primul vederile (portal), iar `WaveTabs` pune sprintul (`TabsSlot`)
@@ -42,7 +43,7 @@ a redesign”. Acum e UN rând: numele, `[Sprint ▾]`, vederile, „⋯”, „
 - **„⋯” (`ProjectMenu`)** e în toate vederile: Arbore (T), Ascunde bifatele,
   Selectează (S), „Al cui” (în Listă/Cards), Setările proiectului. Un mod
   pornit apare lângă sprint ca jeton cu ✕.
-- **Telefon**: vederile au rândul lor în bandă și derulează; sertarul NU
+- **Telefon**: vederile au rândul lor sub titlu și derulează; sertarul NU
   pornește de pe el (`onBand` în `App.tsx`, `test:nav` verifică).
 - Pe laptop căutarea, reîncărcarea și ajutorul nu mai stau în antet: căutarea e
   prima în bara laterală, restul în „⋯” de lângă „Setări”. Cu bara strânsă
